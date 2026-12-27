@@ -1,28 +1,240 @@
 <!doctype html>
 <html lang="tr">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Yerli Bak — Marka & Barkod Sorgu</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Yerli Bak — Web</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 0 auto; padding: 20px; background: #f8fafc; color: #0f172a; }
-    h1 { font-size: 1.5rem; margin-bottom: 4px; }
-    p.sub { color: #64748b; margin-top: 0; font-size: 0.9rem; }
-    input { width: 100%; box-sizing: border-box; padding: 12px 14px; font-size: 1rem; border: 1px solid #cbd5e1; border-radius: 10px; margin: 12px 0; }
-    #status { font-size: 0.85rem; color: #475569; margin-bottom: 12px; }
-    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
-    .badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 0.75rem; font-weight: 600; margin-left: 6px; }
-    .local { background: #dcfce7; color: #166534; }
-    .boycott { background: #fee2e2; color: #991b1b; }
-    .other { background: #e2e8f0; color: #334155; }
+    :root{--bg:#f4f6f8;--card:#fff;--txt:#0f172a;--muted:#64748b;--line:#e2e8f0;--accent:#0f766e;--local:#15803d;--boycott:#b91c1c}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt);padding-bottom:76px}
+    header{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid var(--line);padding:14px 16px}
+    header h1{margin:0;font-size:1.15rem}
+    header p{margin:3px 0 0;font-size:.85rem;color:var(--muted)}
+    main{max-width:760px;margin:0 auto;padding:14px 16px}
+    .box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+    input,select,textarea,button{font:inherit}
+    input,select,textarea{width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff}
+    button.primary{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:600}
+    .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:.82rem;cursor:pointer}
+    .chip.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+    .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.75rem;font-weight:700;margin-left:8px}
+    .local{background:#dcfce7;color:var(--local)}
+    .boycott{background:#fee2e2;color:var(--boycott)}
+    .other{background:#e2e8f0;color:#334155}
+    .meta{font-size:.84rem;color:var(--muted);margin-top:4px}
+    .tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr)}
+    .tab{border:0;background:none;padding:10px 6px;font-size:.8rem;color:var(--muted);cursor:pointer}
+    .tab.active{color:var(--accent);font-weight:700;box-shadow:inset 0 2px 0 var(--accent)}
+    .hidden{display:none}
   </style>
 </head>
 <body>
-  <h1>Yerli Bak</h1>
-  <p class="sub">Marka adı veya barkod yazarak sorgulayın</p>
-  <input id="q" type="search" placeholder="Örn: 869... veya marka adı" disabled />
-  <div id="status">Veriler yükleniyor...</div>
-  <div id="results"></div>
-  <script src="app.js"></script>
+  <header>
+    <h1>Yerli Bak</h1>
+    <p id="status">Veriler yükleniyor...</p>
+  </header>
+
+  <main>
+    <section id="tab-search">
+      <div class="box">
+        <input id="q" type="search" placeholder="Örn: 869... barkod veya marka adı" autocomplete="off" />
+        <div class="chips" id="statusChips">
+          <button class="chip active" data-filter="ALL">Tümü</button>
+          <button class="chip" data-filter="LOCAL">Yerli</button>
+          <button class="chip" data-filter="BOYCOTT">Boykot</button>
+        </div>
+      </div>
+      <div id="results"></div>
+    </section>
+
+    <section id="tab-categories" class="hidden">
+      <div class="box">
+        <strong>Kategoriler</strong>
+        <div class="chips" id="catChips"></div>
+      </div>
+      <div id="catResults"></div>
+    </section>
+
+    <section id="tab-report" class="hidden">
+      <div class="box">
+        <strong>Eksik Marka / Barkod Bildir</strong>
+        <div class="meta">Gönderim tarayıcıda taslak olarak kaydedilir; JSON olarak indirebilirsin.</div>
+        <div style="display:grid;gap:10px;margin-top:10px">
+          <input id="repName" placeholder="Marka adı" />
+          <input id="repBarcode" placeholder="Barkod (opsiyonel)" />
+          <select id="repStatus">
+            <option value="LOCAL">Yerli</option>
+            <option value="BOYCOTT">Boykot</option>
+            <option value="OTHER">Diğer</option>
+          </select>
+          <textarea id="repNote" rows="3" placeholder="Açıklama / menşei notu"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="primary" id="repSave" type="button">Taslağa Ekle</button>
+            <button class="chip" id="repExport" type="button">JSON İndir</button>
+          </div>
+        </div>
+      </div>
+      <div id="repList"></div>
+    </section>
+
+    <section id="tab-info" class="hidden">
+      <div class="box">
+        <strong>Veritabanı ve Bağlantı</strong>
+        <div class="meta" id="dbInfo">Yükleniyor...</div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="search">Ara</button>
+    <button class="tab" data-tab="categories">Kategoriler</button>
+    <button class="tab" data-tab="report">Raporla</button>
+    <button class="tab" data-tab="info">Bilgi</button>
+  </nav>
+
+  <script>
+    const FILES = [
+      "data/markalar_1.json","data/markalar_2.json","data/markalar_3.json",
+      "data/markalar_4.json","data/markalar_5.json","data/markalar_6.json"
+    ];
+    let ITEMS = [];
+    let statusFilter = "ALL";
+    let activeCat = "";
+
+    const getBarcode = m => {
+      const r = m.barkod ?? m.barcode ?? m.barkodlar ?? m.barcodes ?? "";
+      return Array.isArray(r) ? r.join(", ") : String(r || "");
+    };
+
+    const cardHtml = m => {
+      const ad = m.marka_adi || m.ad || "İsimsiz";
+      const d = String(m.durum || m.status || "").toUpperCase();
+      const cls = d.includes("LOCAL") || d.includes("YERL") ? "local" : d.includes("BOYCOTT") || d.includes("BOYKOT") ? "boycott" : "other";
+      const barkod = getBarcode(m);
+      const kat = m.kategori || "";
+      const cati = m.cati_sirket || "";
+      return `<div class="card"><strong>${ad}</strong>${d ? `<span class="badge ${cls}">${d}</span>` : ""}
+        <div class="meta">${[barkod && "Barkod: "+barkod, kat, cati && "Çatı: "+cati].filter(Boolean).join(" · ")}</div></div>`;
+    };
+
+    function parseChunk(text) {
+      const clean = text.replace(/^\uFEFF/, "").trim();
+      if (!clean) return { meta: {}, list: [] };
+      const p = JSON.parse(clean);
+      if (Array.isArray(p)) return { meta: {}, list: p };
+      const list = p.markalar || p.items || p.brands || p.data || [];
+      return { meta: p, list: Array.isArray(list) ? list : [] };
+    }
+
+    async function init() {
+      const map = new Map();
+      let meta = {};
+      for (const u of FILES) {
+        try {
+          const r = await fetch(u);
+          if (!r.ok) continue;
+          const { meta: m, list } = parseChunk(await r.text());
+          meta = { ...meta, ...m };
+          for (const it of list) {
+            if (!it || typeof it !== "object") continue;
+            const k = it.id || getBarcode(it) || it.marka_adi || it.ad;
+            if (k && !map.has(k)) map.set(k, it);
+          }
+          document.getElementById("status").textContent = `Yükleniyor... (${map.size} kayıt)`;
+        } catch {}
+      }
+      ITEMS = Array.from(map.values());
+      document.getElementById("status").textContent = `${ITEMS.length} kayıt hazır · v${meta.surum_etiketi || "10.0"}`;
+      document.getElementById("dbInfo").textContent = `Toplam kayıt: ${ITEMS.length} | Sürüm: ${meta.surum_etiketi || "-"} | Güncelleme: ${meta.son_guncelleme || "-"}`;
+      buildCategories();
+      renderSearch();
+    }
+
+    function matchFilter(m) {
+      const d = String(m.durum || m.status || "").toUpperCase();
+      if (statusFilter === "LOCAL") return d.includes("LOCAL") || d.includes("YERL");
+      if (statusFilter === "BOYCOTT") return d.includes("BOYCOTT") || d.includes("BOYKOT");
+      return true;
+    }
+
+    function renderSearch() {
+      const q = document.getElementById("q").value.trim().toLowerCase();
+      const box = document.getElementById("results");
+      if (!q && statusFilter === "ALL") { box.innerHTML = ""; return; }
+      const out = ITEMS.filter(m => {
+        if (!matchFilter(m)) return false;
+        if (!q) return true;
+        return `${m.marka_adi||""} ${m.ad||""} ${getBarcode(m)} ${m.kategori||""} ${m.cati_sirket||""}`.toLowerCase().includes(q);
+      }).slice(0, 50);
+      box.innerHTML = out.length ? out.map(cardHtml).join("") : "<div class='box'>Sonuç bulunamadı.</div>";
+    }
+
+    function buildCategories() {
+      const counts = new Map();
+      for (const m of ITEMS) {
+        const c = (m.kategori || "Diğer").trim();
+        counts.set(c, (counts.get(c) || 0) + 1);
+      }
+      const top = Array.from(counts.entries()).sort((a,b) => b[1]-a[1]).slice(0, 20);
+      const wrap = document.getElementById("catChips");
+      wrap.innerHTML = top.map(([c,n]) => `<button class="chip" data-cat="${c}">${c} (${n})</button>`).join("");
+      wrap.querySelectorAll(".chip").forEach(btn => btn.addEventListener("click", () => {
+        wrap.querySelectorAll(".chip").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeCat = btn.dataset.cat;
+        const list = ITEMS.filter(m => (m.kategori || "Diğer").trim() === activeCat).slice(0, 50);
+        document.getElementById("catResults").innerHTML = list.map(cardHtml).join("");
+      }));
+    }
+
+    const DRAFT_KEY = "yerlibak_draft_reports";
+    const getDrafts = () => JSON.parse(localStorage.getItem(DRAFT_KEY) || "[]");
+    function renderDrafts() {
+      const d = getDrafts();
+      document.getElementById("repList").innerHTML = d.map(x =>
+        `<div class="card"><strong>${x.marka_adi}</strong> <span class="badge other">${x.durum}</span><div class="meta">${x.barkod || ""} ${x.not || ""}</div></div>`
+      ).join("");
+    }
+
+    document.getElementById("repSave").addEventListener("click", () => {
+      const marka_adi = document.getElementById("repName").value.trim();
+      if (!marka_adi) return;
+      const d = getDrafts();
+      d.unshift({ marka_adi, barkod: document.getElementById("repBarcode").value.trim(), durum: document.getElementById("repStatus").value, not: document.getElementById("repNote").value.trim(), tarih: new Date().toISOString() });
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+      document.getElementById("repName").value = ""; document.getElementById("repBarcode").value = ""; document.getElementById("repNote").value = "";
+      renderDrafts();
+    });
+
+    document.getElementById("repExport").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(getDrafts(), null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "pending_reports_draft.json";
+      a.click();
+    });
+
+    document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+      t.classList.add("active");
+      for (const sec of ["search","categories","report","info"]) {
+        document.getElementById("tab-"+sec).classList.toggle("hidden", t.dataset.tab !== sec);
+      }
+      if (t.dataset.tab === "report") renderDrafts();
+    }));
+
+    document.querySelectorAll("#statusChips .chip").forEach(c => c.addEventListener("click", () => {
+      document.querySelectorAll("#statusChips .chip").forEach(x => x.classList.remove("active"));
+      c.classList.add("active");
+      statusFilter = c.dataset.filter;
+      renderSearch();
+    }));
+
+    document.getElementById("q").addEventListener("input", renderSearch);
+    init();
+  </script>
 </body>
 </html>
