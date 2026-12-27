@@ -578,4 +578,88 @@
     });
 
     document.getElementById("ghPat").value=localStorage.getItem(K_PAT)||"";
-    document.getElementById("ghPatEye").addEventListener("click",()=>{const el=
+    document.getElementById("ghPatEye").addEventListener("click",()=>{const el=document.getElementById("ghPat");el.type=el.type==="password"?"text":"password";});
+    document.getElementById("ghSavePatBtn").addEventListener("click",()=>{localStorage.setItem(K_PAT,document.getElementById("ghPat").value.trim());document.getElementById("ghStatus").textContent="Token kaydedildi.";});
+    document.getElementById("ghPublishBtn").addEventListener("click",async()=>{
+      const st=document.getElementById("ghStatus"); st.textContent="Yayınlanıyor...";
+      try{
+        const pat=(document.getElementById("ghPat").value||localStorage.getItem(K_PAT)||"").trim();
+        if(!pat) throw new Error("PAT gir.");
+        const api=`https://api.github.com/repos/${GH_REPO}/contents/data/markalar_eklenenler.json`;
+        const h={Authorization:`Bearer ${pat}`,Accept:"application/vnd.github+json"};
+        const g=await fetch(api,{headers:h}); const sha=g.ok?(await g.json()).sha:undefined;
+        const payload={markalar:getJ(K_ADDED,[]),patch:getJ(K_PATCH,{})};
+        const b64=btoa(unescape(encodeURIComponent(JSON.stringify(payload,null,2))));
+        const put=await fetch(api,{method:"PUT",headers:{...h,"Content-Type":"application/json"},body:JSON.stringify({message:"admin: publish YerliBak brands",content:b64,...(sha?{sha}:{})})});
+        if(!put.ok) throw new Error("GitHub hata: "+put.status);
+        st.textContent="Yayınlandı.";
+      }catch(e){st.textContent=e.message;}
+    });
+
+    function renderAdminBrands(){
+      const f=document.getElementById("admFilter").value.trim().toLowerCase();
+      const list=ITEMS.filter(m=>!f||String(m.marka_adi||"").toLowerCase().includes(f));
+      document.getElementById("admBrandList").innerHTML=list.slice(0,30).map(m=>{
+        const bad=isBoy(m);
+        return `<div class="box" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <div style="min-width:0"><b>${esc(m.marka_adi)}</b><small style="display:block;color:${bad?"var(--red)":"var(--green2)"}">${bad?"Boykot Listesinde":"Yerli"}</small></div>
+          <button class="btn ghost" type="button" onclick="toggleBrand('${esc(m._key)}')" style="padding:6px 10px">⇄ Değiştir</button>
+        </div>`;
+      }).join("");
+    }
+    function toggleBrand(key){
+      const cur=ITEMS.find(m=>m._key===key); if(!cur) return;
+      const patch=getJ(K_PATCH,{}); patch[key]={...(patch[key]||{}),durum:isBoy(cur)?"LOCAL":"BOYCOTT"}; setJ(K_PATCH,patch); rebuildItems();
+    }
+    document.getElementById("admFilter").addEventListener("input",renderAdminBrands);
+
+    function switchTab(name){
+      document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.tab===name));
+      ["search","categories","report","settings"].forEach(s=>document.getElementById("tab-"+s).classList.toggle("hidden",s!==name));
+      if(name==="report") syncReports();
+    }
+    document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>switchTab(t.dataset.tab)));
+
+    function initChips(){
+      const h=document.getElementById("homeCatChips");
+      h.innerHTML=`<button class="chip active" data-hc="ALL">Tümü</button>`+CATEGORIES.slice(0,8).map(c=>`<button class="chip" data-hc="${esc(c)}">${esc(c)}</button>`).join("");
+      h.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{h.querySelectorAll(".chip").forEach(x=>x.classList.remove("active"));b.classList.add("active");homeCat=b.dataset.hc;renderHome();}));
+      const cf=document.getElementById("catFilterChips");
+      cf.innerHTML=`<button class="chip active" data-cc="ALL">Tümü</button>`+CATEGORIES.map(c=>`<button class="chip" data-cc="${esc(c)}">${esc(c)}</button>`).join("");
+      cf.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{cf.querySelectorAll(".chip").forEach(x=>x.classList.remove("active"));b.classList.add("active");catTabCat=b.dataset.cc;renderCatTab();}));
+      const rc=document.getElementById("repCatChips");
+      rc.innerHTML=CATEGORIES.map((c,i)=>`<button class="chip ${i===0?"active":""}" data-rc="${esc(c)}" type="button">${esc(c)}</button>`).join("");
+      rc.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{rc.querySelectorAll(".chip").forEach(x=>x.classList.remove("active"));b.classList.add("active");repCat=b.dataset.rc;}));
+      const ac=document.getElementById("admCatChips");
+      ac.innerHTML=CATEGORIES.map(c=>`<button class="chip ${c===admCat?"active":""}" data-ac="${esc(c)}" type="button">${esc(c)}</button>`).join("");
+      ac.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{ac.querySelectorAll(".chip").forEach(x=>x.classList.remove("active"));b.classList.add("active");admCat=b.dataset.ac;}));
+    }
+    document.querySelectorAll("#statusFilterChips .chip").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("#statusFilterChips .chip").forEach(x=>x.classList.remove("active"));b.classList.add("active");catTabFilter=b.dataset.st;renderCatTab();}));
+    document.getElementById("q").addEventListener("input",renderHome);
+
+    async function loadAllData(){
+      const all=[];
+      for(const u of FILES){
+        try{
+          const r=await fetch(`${u}?t=${Date.now()}`,{cache:"no-store"});
+          if(!r.ok) continue;
+          const {meta,list}=parseChunk(await r.text());
+          META={...META,...meta};
+          all.push(...list);
+        }catch{}
+      }
+      RAW=all;
+      rebuildItems();
+      await syncReports();
+    }
+    document.getElementById("checkUpdateBtn").addEventListener("click",async()=>{
+      const msgEl=document.getElementById("updateMsg");
+      if(msgEl) msgEl.textContent="Kontrol ediliyor...";
+      await loadAllData();
+      if(msgEl) msgEl.textContent=`Güncel (${ITEMS.length} marka).`;
+    });
+
+    applyTheme(!!getJ(K_THEME,false)); initChips(); loadAllData();
+  </script>
+</body>
+</html>
