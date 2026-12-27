@@ -9,12 +9,14 @@
     :root{
       --bg:#e9eef2;--phone:#f7faf9;--card:#ffffff;--txt:#0f172a;--muted:#64748b;--line:#e2e8f0;
       --green:#14532d;--green2:#15803d;--green-soft:#dcfce7;--nav-pill:#d1fae5;
-      --red:#b91c1c;--red-soft:#fee2e2;--chip-bg:#ffffff;--shadow:0 16px 45px rgba(15,23,42,.14)
+      --red:#b91c1c;--red-soft:#fee2e2;--amber:#b45309;--amber-soft:#fef3c7;
+      --chip-bg:#ffffff;--shadow:0 16px 45px rgba(15,23,42,.14)
     }
     body.dark{
       --bg:#0b1210;--phone:#111916;--card:#182420;--txt:#f1f5f9;--muted:#94a3b8;--line:#263630;
       --green:#16a34a;--green2:#22c55e;--green-soft:rgba(34,197,94,.16);--nav-pill:rgba(34,197,94,.18);
-      --red:#f87171;--red-soft:rgba(248,113,113,.16);--chip-bg:#182420;--shadow:0 16px 45px rgba(0,0,0,.45)
+      --red:#f87171;--red-soft:rgba(248,113,113,.16);--amber:#fbbf24;--amber-soft:rgba(251,191,36,.16);
+      --chip-bg:#182420;--shadow:0 16px 45px rgba(0,0,0,.45)
     }
     *{box-sizing:border-box}
     body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh}
@@ -40,9 +42,10 @@
     .chip.soft{background:var(--green-soft);color:var(--green);border-color:transparent;font-weight:600}
     .scan-banner{background:linear-gradient(135deg,#14532d,#166534);color:#fff;border-radius:18px;padding:14px;display:flex;align-items:center;gap:12px;cursor:pointer;border:0;width:100%;text-align:left}
     .scan-ic{width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.16);display:grid;place-items:center;font-size:1.3rem;flex:0 0 auto}
-    .row{display:flex;gap:8px;align-items:center}
+    .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
     .btn{border:0;border-radius:14px;padding:11px 14px;cursor:pointer;font-weight:600}
     .btn.primary{background:var(--green);color:#fff}
+    .btn.warn{background:var(--amber-soft);color:var(--amber)}
     .btn.ghost{background:var(--green-soft);color:var(--green)}
     .btn.danger{background:var(--red-soft);color:var(--red)}
     .btn.outline{background:var(--card);color:var(--txt);border:1px solid var(--line)}
@@ -59,6 +62,8 @@
     .pill{padding:5px 10px;border-radius:999px;font-size:.74rem;font-weight:700;white-space:nowrap}
     .pill.bad{background:var(--red-soft);color:var(--red)}
     .pill.good{background:var(--green-soft);color:var(--green)}
+    .pill.wait{background:var(--amber-soft);color:var(--amber)}
+    .pill.idle{background:var(--line);color:var(--muted)}
     .seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
     .seg-btn{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 8px;text-align:center;cursor:pointer;color:var(--txt)}
     .seg-btn.active{border-color:var(--green);background:var(--green-soft);color:var(--green);font-weight:700}
@@ -103,15 +108,12 @@
     </header>
 
     <main>
-      <!-- 1. ARA & TARA -->
       <section id="tab-search">
         <div class="search-box">
           <span>🔍</span>
           <input id="q" type="search" placeholder="Marka veya şirket ara (örn: ulker, nestle, sutas)" autocomplete="off" />
         </div>
-
         <div class="hscroll" id="homeCatChips"></div>
-
         <div class="box">
           <button class="scan-banner" id="scanOpenBtn" type="button">
             <div class="scan-ic">▦</div>
@@ -120,14 +122,12 @@
               <div style="font-size:.82rem;opacity:.92">Kamera ile ürün menşeini anında sorgula</div>
             </div>
           </button>
-
           <div id="qrBox" class="hidden">
             <div id="qrReader"></div>
             <div class="row" style="margin-top:8px">
               <button class="btn outline" id="qrStopBtn" type="button">Kamerayı Kapat</button>
             </div>
           </div>
-
           <div style="margin-top:12px">
             <small style="color:var(--muted);display:block;margin-bottom:6px">Manuel Barkod Gir</small>
             <div class="row">
@@ -136,41 +136,31 @@
             </div>
           </div>
         </div>
-
-        <div class="sec-head">
-          <b>Hızlı Kontrol</b>
-          <span id="homeCountLabel">Yükleniyor...</span>
-        </div>
+        <div class="sec-head"><b>Hızlı Kontrol</b><span id="homeCountLabel">Yükleniyor...</span></div>
         <div id="homeList"></div>
       </section>
 
-      <!-- 2. KATEGORİLER -->
       <section id="tab-categories" class="hidden">
         <h2 style="margin:0 0 2px">Kategoriler</h2>
         <small style="color:var(--muted);display:block;margin-bottom:10px">Markaları kategori ve durumuna göre filtreleyin</small>
-
         <div class="hscroll" id="statusFilterChips">
           <button class="chip active" data-st="ALL">Tümü</button>
           <button class="chip" data-st="BOYCOTT">Boykot Listesinde</button>
           <button class="chip" data-st="LOCAL">Yerli & Bağımsız</button>
         </div>
         <div class="hscroll" id="catFilterChips"></div>
-
         <div class="sec-head"><span id="catCountLabel">0 marka listeleniyor</span></div>
         <div id="catList"></div>
       </section>
 
-      <!-- 3. ÜRÜN BİLDİR -->
       <section id="tab-report" class="hidden">
         <h2 style="margin:0 0 2px">Bildirim Merkezi</h2>
         <small style="color:var(--muted);display:block;margin-bottom:10px">Yeni ürün önerisi, hatalı bilgi düzeltme veya uygulama geri bildirimi gönderin</small>
-
         <div class="seg3" id="reportModeSeg">
           <button class="seg-btn active" data-mode="product" type="button"><div>⊕</div><small>Ürün Bildir</small></button>
           <button class="seg-btn" data-mode="wrong" type="button"><div>⚠</div><small>Hatalı Bildir</small></button>
           <button class="seg-btn" data-mode="feedback" type="button"><div>💬</div><small>Uygulama İstek / Şikayet</small></button>
         </div>
-
         <div class="box">
           <div id="productFields">
             <small style="color:var(--muted)">Öneri Türü</small>
@@ -183,7 +173,6 @@
               <input id="repBarcode" placeholder="Barkod Numaraları (İsteğe Bağlı)" />
               <button class="icon-btn" id="repScanBtn" type="button" style="border:0;width:32px;height:32px">▦</button>
             </div>
-            <small style="color:var(--muted)">Virgül veya satır sonu ile birden fazla 8/13 haneli barkod girebilirsiniz.</small>
             <div class="row" style="margin:8px 0 10px">
               <button class="btn outline" id="repAddBarBtn" type="button">+ Barkod Ekle</button>
               <button class="btn outline" id="repCamBarBtn" type="button">▦ Kamerayla Ekle</button>
@@ -191,31 +180,24 @@
             <small style="color:var(--muted)">Kategori</small>
             <div class="hscroll" id="repCatChips" style="margin-top:6px"></div>
           </div>
-
           <input id="repOrigin" placeholder="Çatı Şirket / Menşei (örn: Türkiye)" style="margin-bottom:8px" />
           <textarea id="repNote" rows="3" placeholder="Açıklama / not" style="margin-bottom:10px"></textarea>
           <div class="row">
             <button class="btn primary" id="repSubmitBtn" type="button">Bildirimi Gönder</button>
-            <button class="btn outline" id="repDownloadBtn" type="button">JSON İndir</button>
+            <button class="btn outline" id="repRefreshBtn" type="button">↻ Durum Yenile</button>
           </div>
         </div>
-
+        <div class="sec-head"><b>Bildirimlerim</b><span id="myRepCount">0</span></div>
         <div id="myDraftsBox"></div>
       </section>
 
-      <!-- 4. AYARLAR & BİLGİ -->
       <section id="tab-settings" class="hidden">
         <h2 style="margin:0 0 2px">Ayarlar & Bilgi</h2>
         <small style="color:var(--muted);display:block;margin-bottom:12px">Görünüm tercihleri, çevrimdışı veritabanı durumu ve yasal bilgiler</small>
-
         <div class="box switch-row">
-          <div>
-            <b>Koyu / Açık Tema</b>
-            <small id="themeStateLabel" style="display:block;color:var(--muted)">Açık tema aktif</small>
-          </div>
+          <div><b>Koyu / Açık Tema</b><small id="themeStateLabel" style="display:block;color:var(--muted)">Açık tema aktif</small></div>
           <button class="toggle" id="themeToggle" type="button" aria-label="Tema"></button>
         </div>
-
         <div class="box">
           <b>≡ Veritabanı Durumu</b>
           <div class="grid2" style="margin-top:10px">
@@ -232,14 +214,12 @@
           <button class="btn primary" id="checkUpdateBtn" type="button" style="width:100%;margin-top:10px">↻ Güncellemeleri Kontrol Et</button>
           <small id="updateMsg" style="display:block;color:var(--muted);margin-top:6px"></small>
         </div>
-
         <div class="box">
           <b>⚖ Yasal Sorumluluk Reddi</b>
           <p style="margin:6px 0 0;font-size:.86rem;color:var(--muted);line-height:1.45">
             YerliBak, kamuya açık şirket ortaklık verileri doğrultusunda tüketiciyi bilgilendirme amacıyla hazırlanmıştır.
           </p>
         </div>
-
         <div class="footer-mark" id="secretAdminTrigger">Aksiyom Studio · YerliBak v10.0</div>
       </section>
     </main>
@@ -252,17 +232,13 @@
     </nav>
   </div>
 
-  <!-- MARKA DETAY SHEET -->
   <div class="sheet-bg" id="detailSheet">
     <div class="sheet">
       <div class="hdr-row" style="margin-bottom:8px">
-        <div>
-          <small id="dCat" style="color:var(--muted)"></small>
-          <h3 id="dTitle" style="margin:0">Marka</h3>
-        </div>
+        <div><small id="dCat" style="color:var(--muted)"></small><h3 id="dTitle" style="margin:0">Marka</h3></div>
         <button class="icon-btn" id="dClose" type="button">✕</button>
       </div>
-      <div class="row" style="flex-wrap:wrap;margin-bottom:10px">
+      <div class="row" style="margin-bottom:10px">
         <span class="pill" id="dStatusPill">Durum</span>
         <span class="chip soft">✓ Aksiyom Editör Onaylı — Kaynak Doğrulandı</span>
       </div>
@@ -277,7 +253,6 @@
     </div>
   </div>
 
-  <!-- GELİŞTİRİCİ PANELİ SHEET -->
   <div class="sheet-bg" id="adminSheet">
     <div class="sheet">
       <div class="hdr-row" style="margin-bottom:10px">
@@ -289,39 +264,33 @@
       </div>
 
       <div class="box">
+        <div class="hdr-row"><b>Gelen Kullanıcı Bildirimleri (<span id="pendingNum">0</span>)</b><button class="icon-btn" id="reloadPendingBtn" type="button">↻</button></div>
+        <div id="pendingBox" style="margin-top:8px"></div>
+      </div>
+
+      <div class="box">
         <b>+ Hızlı Yeni Marka / Kategori Ekle</b>
         <div class="stack">
           <input id="admName" placeholder="Marka Adı *" />
           <input id="admParentOrigin" placeholder="Çatı Şirket & Menşei *" />
-          <small style="color:var(--muted)">Kategori</small>
           <div class="hscroll" id="admCatChips"></div>
-          <small style="color:var(--muted)">Durum</small>
           <div class="row">
             <button class="chip active" id="admStLocal" type="button">Yerli & Bağımsız</button>
             <button class="chip" id="admStBoycott" type="button">Boykot Listesinde</button>
           </div>
-          <input id="admBarcode" placeholder="Barkod / Şirket Ön Eki (İsteğe Bağlı)" />
+          <input id="admBarcode" placeholder="Barkod / Şirket Ön Eki" />
           <textarea id="admDesc" rows="2" placeholder="Kısa Açıklama"></textarea>
           <button class="btn primary" id="admAddBtn" type="button">Listeye Ekle</button>
-          <button class="btn outline" id="admExportAllBtn" type="button">⬇ Güncel JSON'u Kopyala ve İndir</button>
+          <button class="btn outline" id="admExportAllBtn" type="button">⬇ Güncel JSON İndir</button>
         </div>
       </div>
 
       <div class="box">
-        <small style="color:var(--muted)">Uzak JSON Veritabanı URL</small>
-        <input id="admRemoteUrl" value="https://raw.githubusercontent.com/cancia44/yerlibak-app-web/main/data/markalar_1.json" style="margin:6px 0" />
-        <small style="color:var(--muted)">Bildirim Webhook / Google Form POST URL</small>
-        <input id="admWebhookUrl" placeholder="Opsiyonel webhook URL" style="margin-top:6px" />
-      </div>
-
-      <div class="box">
-        <div class="hdr-row"><b>☁ GitHub'a Doğrudan Yayınla</b><small style="color:var(--green)">Güncel</small></div>
-        <small style="color:var(--muted);display:block;margin-top:6px">GitHub Token (PAT)</small>
-        <div class="search-box" style="margin-top:4px">
-          <input id="ghPat" type="password" placeholder="github_pat_..." />
+        <div class="hdr-row"><b>☁ GitHub'a Doğrudan Yayınla</b><small id="sbBadge" style="color:var(--green)">Supabase</small></div>
+        <div class="search-box" style="margin-top:8px">
+          <input id="ghPat" type="password" placeholder="GitHub Token (PAT)" />
           <button class="icon-btn" id="ghPatEye" type="button" style="border:0;width:32px;height:32px">👁</button>
         </div>
-        <small style="color:var(--muted);display:block;margin-bottom:8px">Token yalnızca bu cihazda saklanır; koda veya depoya yazılmaz.</small>
         <div class="row">
           <button class="btn outline" id="ghSavePatBtn" type="button">Token Kaydet</button>
           <button class="btn primary" id="ghPublishBtn" type="button">☁ GitHub'a</button>
@@ -330,430 +299,354 @@
       </div>
 
       <div class="box">
-        <div class="hdr-row"><b>Gelen Kullanıcı Bildirimleri (<span id="pendingNum">0</span>)</b><button class="icon-btn" id="reloadPendingBtn" type="button">↻</button></div>
-        <small style="color:var(--muted)">Merkezi bildirim havuzu (pending_reports.json) ve cihaz taslakları</small>
-        <div id="pendingBox" style="margin-top:8px"></div>
-      </div>
-
-      <div class="box">
-        <b>Test: Marka Durumunu Canlı Değiştir (Boykot ↔ Yerli)</b>
+        <b>Test: Marka Durumunu Canlı Değiştir</b>
         <input id="admFilter" placeholder="Marka filtrele..." style="margin:8px 0" />
-        <small id="admFilterInfo" style="color:var(--muted);display:block;margin-bottom:8px"></small>
         <div id="admBrandList"></div>
       </div>
     </div>
   </div>
 
   <script>
+    const SUPABASE_URL = "https://PROJE_REF.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_kKIXpP1E4fek3kDDn99AEg_pQz7JR0X";
+
     const ADMIN_PIN = "1453";
     const GH_REPO = "cancia44/yerlibak-app-web";
     const FILES = [
       "data/markalar_1.json","data/markalar_2.json","data/markalar_3.json",
-      "data/markalar_4.json","data/markalar_5.json","data/markalar_6.json"
+      "data/markalar_4.json","data/markalar_5.json","data/markalar_6.json",
+      "data/markalar_eklenenler.json"
     ];
     const CATEGORIES = ["İçecek","Gıda","Temizlik","Kozmetik","Giyim","Kırtasiye","Akaryakıt & Enerji","Otomotiv & Lastik","Bisküvi","Çikolata","Süt Ürünleri","Kişisel Bakım","Bebek Ürünleri","Teknoloji","Beyaz Eşya","Ev & Yaşam","Sağlık","Yapı & Hırdavat","Evcil Hayvan","Oyuncak & Hobi","Spor & Outdoor"];
 
-    const K_DRAFTS = "yb_drafts_v1", K_PATCH = "yb_patch_v1", K_ADDED = "yb_added_v1", K_PAT = "yb_gh_pat", K_THEME = "yb_theme";
-    const getJ = (k,d) => { try { return JSON.parse(localStorage.getItem(k)||JSON.stringify(d)); } catch { return d; } };
-    const setJ = (k,v) => localStorage.setItem(k, JSON.stringify(v));
-    const esc = s => String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-    const isBoy = m => /BOYCOTT|BOYKOT/.test(String(m.durum||m.status||"").toUpperCase());
+    const K_DRAFTS="yb_drafts_v2", K_PATCH="yb_patch_v2", K_ADDED="yb_added_v2", K_PAT="yb_gh_pat", K_THEME="yb_theme", K_DEV="yb_dev_id";
+    const getJ=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||JSON.stringify(d));}catch{return d;}};
+    const setJ=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+    const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    const isBoy=m=>/BOYCOTT|BOYKOT/.test(String(m.durum||m.status||"").toUpperCase());
 
-    let RAW = [], ITEMS = [], META = {}, PENDING = [];
-    let homeCat = "ALL", catTabFilter = "ALL", catTabCat = "ALL";
-    let reportMode = "product", propStatus = "LOCAL", repCat = "İçecek";
-    let admCat = "Gıda", admStatus = "LOCAL", adminUnlocked = false, pinClicks = 0, qr = null, qrTarget = "manualBarcode";
+    const DEVICE_ID = localStorage.getItem(K_DEV) || (()=>{const id="dev_"+Math.random().toString(36).slice(2,10);localStorage.setItem(K_DEV,id);return id;})();
+    const sbReady = () => SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("PROJE_REF") && SUPABASE_KEY.length > 20;
+
+    async function sbFetch(path, opts={}){
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+        ...opts,
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${SUPABASE_KEY}`,
+          "Content-Type": "application/json",
+          Prefer: "return=representation",
+          ...(opts.headers||{})
+        }
+      });
+      if(!res.ok) throw new Error("Supabase "+res.status);
+      return res.json();
+    }
+
+    const STATUS_UI = {
+      BEKLEMEDE: { label:"Beklemede", cls:"wait" },
+      INCELENIYOR: { label:"İnceleniyor", cls:"idle" },
+      EKLENDI: { label:"Marka Eklendi", cls:"good" },
+      REDDEDILDI: { label:"Reddedildi", cls:"bad" }
+    };
+    const statusPill = st => { const u = STATUS_UI[String(st||"BEKLEMEDE").toUpperCase()] || STATUS_UI.BEKLEMEDE; return `<span class="pill ${u.cls}">${u.label}</span>`; };
+
+    let RAW=[], ITEMS=[], META={}, PENDING=[], MY_REPORTS=[];
+    let homeCat="ALL", catTabFilter="ALL", catTabCat="ALL", reportMode="product", propStatus="LOCAL", repCat="İçecek", admCat="Gıda", admStatus="LOCAL", adminUnlocked=false, pinClicks=0, qr=null, qrTarget="manualBarcode";
 
     const getBarcodes = m => {
       const r = m.barkod ?? m.barcode ?? m.barkodlar ?? m.barcodes ?? m.on_ekler ?? "";
-      if (Array.isArray(r)) return r.map(String).filter(Boolean);
+      if(Array.isArray(r)) return r.map(String).filter(Boolean);
       return String(r||"").split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean);
     };
-
     function parseChunk(text){
-      const t = text.replace(/^\uFEFF/,"").trim();
-      if(!t) return {meta:{},list:[]};
-      const p = JSON.parse(t);
-      if(Array.isArray(p)) return {meta:{},list:p};
+      const t=text.replace(/^\uFEFF/,"").trim(); if(!t) return {meta:{},list:[]};
+      const p=JSON.parse(t); if(Array.isArray(p)) return {meta:{},list:p};
       return {meta:p, list:Array.isArray(p.markalar)?p.markalar:(p.items||p.data||[])};
     }
 
     function rebuildItems(){
-      const map = new Map();
-      RAW.forEach((it,i)=>{
-        const k = String(it.id || getBarcodes(it)[0] || it.marka_adi || i);
-        map.set(k, { ...it, _key:k });
-      });
-      const patch = getJ(K_PATCH,{});
-      Object.entries(patch).forEach(([k,v])=>{
-        if(map.has(k)) map.set(k, { ...map.get(k), ...v });
-      });
-      getJ(K_ADDED,[]).forEach((it,i)=>{
-        const k = String(it.id || "custom_"+i);
-        map.set(k, { ...it, _key:k });
-      });
-      ITEMS = Array.from(map.values()).map((it,idx)=>({...it,_idx:idx}));
-      const bad = ITEMS.filter(isBoy).length;
-      const good = ITEMS.length - bad;
-      const ver = String(META.surum_etiketi||"v10.0").replace(/^v+/i,"v");
-      document.getElementById("stVer").textContent = ver;
-      document.getElementById("stDate").textContent = META.son_guncelleme || "7.12.2026";
-      document.getElementById("stTotal").textContent = `${ITEMS.length} Marka`;
-      document.getElementById("stBad").textContent = bad;
-      document.getElementById("stGood").textContent = good;
-      document.getElementById("hdrSub").textContent = `${ITEMS.length} marka · ${ver}`;
-      renderHome();
-      renderCatTab();
-      if(adminUnlocked) renderAdminLists();
+      const map=new Map();
+      RAW.forEach((it,i)=>{const k=String(it.id||getBarcodes(it)[0]||it.marka_adi||i); map.set(k,{...it,_key:k});});
+      const patch=getJ(K_PATCH,{});
+      Object.entries(patch).forEach(([k,v])=>{if(map.has(k)) map.set(k,{...map.get(k),...v});});
+      getJ(K_ADDED,[]).forEach((it,i)=>{const k=String(it.id||"custom_"+i); map.set(k,{...it,_key:k});});
+      ITEMS=Array.from(map.values()).map((it,idx)=>({...it,_idx:idx}));
+      const bad=ITEMS.filter(isBoy).length, good=ITEMS.length-bad;
+      const ver=String(META.surum_etiketi||"v10.0").replace(/^v+/i,"v");
+      document.getElementById("stVer").textContent=ver;
+      document.getElementById("stDate").textContent=META.son_guncelleme||"7.12.2026";
+      document.getElementById("stTotal").textContent=`${ITEMS.length} Marka`;
+      document.getElementById("stBad").textContent=bad; document.getElementById("stGood").textContent=good;
+      document.getElementById("hdrSub").textContent=`${ITEMS.length} marka · ${ver}`;
+      renderHome(); renderCatTab(); if(adminUnlocked) renderAdminBrands();
     }
 
     function itemHtml(m){
-      const bad = isBoy(m);
-      const name = esc(m.marka_adi || m.ad || "İsimsiz");
-      const sub = esc(m.cati_sirket || m.kategori || "");
+      const bad=isBoy(m);
       return `<div class="item" onclick="openDetail(${m._idx})">
-        <div class="item-l">
-          <div class="av ${bad?"bad":"good"}">${bad?"▲":"✓"}</div>
-          <div style="min-width:0"><b>${name}</b><small>${sub}</small></div>
-        </div>
+        <div class="item-l"><div class="av ${bad?"bad":"good"}">${bad?"▲":"✓"}</div>
+        <div style="min-width:0"><b>${esc(m.marka_adi||m.ad||"İsimsiz")}</b><small>${esc(m.cati_sirket||m.kategori||"")}</small></div></div>
         <span class="pill ${bad?"bad":"good"}">${bad?"▲ Boykot Listesinde":"✓ Yerli"}</span>
       </div>`;
     }
 
     function renderHome(){
-      const q = document.getElementById("q").value.trim().toLowerCase();
-      let list = ITEMS;
-      if(homeCat !== "ALL") list = list.filter(m => (m.kategori||"") === homeCat);
-      if(q){
-        list = list.filter(m => `${m.marka_adi||""} ${m.cati_sirket||""} ${getBarcodes(m).join(" ")}`.toLowerCase().includes(q));
-      } else if(homeCat === "ALL"){
-        const quick = ["coca-cola","pepsi","lipton","ülker","sütaş","eti","çaykur","uludağ"];
-        const picked = [];
-        quick.forEach(k=>{ const f = ITEMS.find(m=>String(m.marka_adi||"").toLowerCase().includes(k)); if(f) picked.push(f); });
-        list = picked.length ? picked : ITEMS.slice(0,8);
+      const q=document.getElementById("q").value.trim().toLowerCase();
+      let list=ITEMS;
+      if(homeCat!=="ALL") list=list.filter(m=>(m.kategori||"")===homeCat);
+      if(q) list=list.filter(m=>`${m.marka_adi||""} ${m.cati_sirket||""} ${getBarcodes(m).join(" ")}`.toLowerCase().includes(q));
+      else if(homeCat==="ALL"){
+        const quick=["coca-cola","pepsi","lipton","ülker","sütaş","eti","çaykur","uludağ"];
+        const picked=[]; quick.forEach(k=>{const f=ITEMS.find(m=>String(m.marka_adi||"").toLowerCase().includes(k)); if(f) picked.push(f);});
+        list=picked.length?picked:ITEMS.slice(0,8);
       }
-      document.getElementById("homeCountLabel").textContent = `${ITEMS.length} marka`;
-      document.getElementById("homeList").innerHTML = list.slice(0,40).map(itemHtml).join("") || `<div class="box">Sonuç bulunamadı.</div>`;
+      document.getElementById("homeCountLabel").textContent=`${ITEMS.length} marka`;
+      document.getElementById("homeList").innerHTML=list.slice(0,40).map(itemHtml).join("")||`<div class="box">Sonuç bulunamadı.</div>`;
     }
 
     function renderCatTab(){
-      let list = ITEMS;
-      if(catTabFilter === "BOYCOTT") list = list.filter(isBoy);
-      if(catTabFilter === "LOCAL") list = list.filter(m=>!isBoy(m));
-      if(catTabCat !== "ALL") list = list.filter(m=>(m.kategori||"")===catTabCat);
-      document.getElementById("catCountLabel").textContent = `${list.length} marka listeleniyor`;
-      document.getElementById("catList").innerHTML = list.slice(0,60).map(itemHtml).join("") || `<div class="box">Kayıt yok.</div>`;
+      let list=ITEMS;
+      if(catTabFilter==="BOYCOTT") list=list.filter(isBoy);
+      if(catTabFilter==="LOCAL") list=list.filter(m=>!isBoy(m));
+      if(catTabCat!=="ALL") list=list.filter(m=>(m.kategori||"")===catTabCat);
+      document.getElementById("catCountLabel").textContent=`${list.length} marka listeleniyor`;
+      document.getElementById("catList").innerHTML=list.slice(0,60).map(itemHtml).join("")||`<div class="box">Kayıt yok.</div>`;
     }
 
     function openDetail(idx){
-      const m = ITEMS[idx]; if(!m) return;
-      const bad = isBoy(m);
-      document.getElementById("dCat").textContent = m.kategori || "Genel";
-      document.getElementById("dTitle").textContent = m.marka_adi || "İsimsiz";
-      const pill = document.getElementById("dStatusPill");
-      pill.className = `pill ${bad?"bad":"good"}`;
-      pill.textContent = bad ? "▲ Tüketici Boykot Listesinde" : "✓ Yerli / Bağımsız Üretim";
-      document.getElementById("dParent").innerHTML = `<b>${esc(m.cati_sirket || "Belirtilmemiş")}</b>`;
-      document.getElementById("dOrigin").innerHTML = `<b>${esc(m.mensei || "Belirtilmemiş")}</b>`;
-      const bars = getBarcodes(m);
-      document.getElementById("dBarcodes").innerHTML = bars.length ? bars.map(b=>`<span class="code-chip">${esc(b)}</span>`).join("") : `<span class="code-chip">-</span>`;
-      document.getElementById("dDesc").textContent = m.aciklama || `${m.marka_adi} için kayıtlı menşei ve ortaklık bilgisi.`;
-      const alts = ITEMS.filter(x=>!isBoy(x) && (x.kategori||"") === (m.kategori||"")).slice(0,4);
-      document.getElementById("dAlts").innerHTML = alts.map(a=>`<div class="alt-card" onclick="closeDetail();openDetail(${a._idx})"><b>${esc(a.marka_adi)}</b><div style="font-size:.78rem;color:var(--muted)">${esc(a.cati_sirket||"Türkiye")} →</div></div>`).join("") || `<small style="color:var(--muted)">Alternatif kayıt bulunamadı.</small>`;
+      const m=ITEMS[idx]; if(!m) return;
+      const bad=isBoy(m);
+      document.getElementById("dCat").textContent=m.kategori||"Genel";
+      document.getElementById("dTitle").textContent=m.marka_adi||"İsimsiz";
+      const pill=document.getElementById("dStatusPill");
+      pill.className=`pill ${bad?"bad":"good"}`; pill.textContent=bad?"▲ Tüketici Boykot Listesinde":"✓ Yerli / Bağımsız Üretim";
+      document.getElementById("dParent").innerHTML=`<b>${esc(m.cati_sirket||"Belirtilmemiş")}</b>`;
+      document.getElementById("dOrigin").innerHTML=`<b>${esc(m.mensei||"Belirtilmemiş")}</b>`;
+      const bars=getBarcodes(m);
+      document.getElementById("dBarcodes").innerHTML=bars.length?bars.map(b=>`<span class="code-chip">${esc(b)}</span>`).join(""):`<span class="code-chip">-</span>`;
+      document.getElementById("dDesc").textContent=m.aciklama||`${m.marka_adi} için kayıtlı menşei ve ortaklık bilgisi.`;
+      const alts=ITEMS.filter(x=>!isBoy(x)&&(x.kategori||"")===(m.kategori||"")).slice(0,4);
+      document.getElementById("dAlts").innerHTML=alts.map(a=>`<div class="alt-card" onclick="closeDetail();openDetail(${a._idx})"><b>${esc(a.marka_adi)}</b><div style="font-size:.78rem;color:var(--muted)">${esc(a.cati_sirket||"Türkiye")} →</div></div>`).join("");
       document.getElementById("detailSheet").classList.add("open");
     }
-    const closeDetail = () => document.getElementById("detailSheet").classList.remove("open");
-    document.getElementById("dClose").addEventListener("click", closeDetail);
-    document.getElementById("detailSheet").addEventListener("click", e=>{ if(e.target.id==="detailSheet") closeDetail(); });
+    const closeDetail=()=>document.getElementById("detailSheet").classList.remove("open");
+    document.getElementById("dClose").addEventListener("click",closeDetail);
+    document.getElementById("detailSheet").addEventListener("click",e=>{if(e.target.id==="detailSheet") closeDetail();});
 
     function checkBarcode(code){
-      const clean = String(code||"").replace(/\D/g,"");
-      if(!clean) return;
-      const found = ITEMS.find(m => getBarcodes(m).some(b => clean.startsWith(b.replace(/\D/g,"")) || b.replace(/\D/g,"").startsWith(clean)));
+      const clean=String(code||"").replace(/\D/g,""); if(!clean) return;
+      const found=ITEMS.find(m=>getBarcodes(m).some(b=>{const d=b.replace(/\D/g,""); return d && (clean.startsWith(d)||d.startsWith(clean));}));
       if(found) openDetail(found._idx);
-      else {
-        switchTab("report");
-        document.getElementById("repBarcode").value = clean;
-        alert("Barkod veritabanında bulunamadı; Ürün Bildir ekranına aktarıldı.");
-      }
+      else { switchTab("report"); document.getElementById("repBarcode").value=clean; alert("Barkod bulunamadı; Ürün Bildir ekranına aktarıldı."); }
     }
-
-    document.getElementById("manualCheckBtn").addEventListener("click", ()=>checkBarcode(document.getElementById("manualBarcode").value));
-    document.getElementById("manualBarcode").addEventListener("keydown", e=>{ if(e.key==="Enter") checkBarcode(e.target.value); });
+    document.getElementById("manualCheckBtn").addEventListener("click",()=>checkBarcode(document.getElementById("manualBarcode").value));
+    document.getElementById("manualBarcode").addEventListener("keydown",e=>{if(e.key==="Enter") checkBarcode(e.target.value);});
 
     async function startScan(target){
-      qrTarget = target;
-      document.getElementById("qrBox").classList.remove("hidden");
+      qrTarget=target; document.getElementById("qrBox").classList.remove("hidden");
       if(!window.Html5Qrcode) return;
-      if(qr){ try{ await qr.stop(); }catch{} }
-      qr = new Html5Qrcode("qrReader");
+      if(qr){try{await qr.stop();}catch{}}
+      qr=new Html5Qrcode("qrReader");
       try{
         await qr.start({facingMode:"environment"},{fps:10,qrbox:{width:230,height:130}},txt=>{
-          const val = txt.trim();
-          if(qrTarget==="manualBarcode"){ document.getElementById("manualBarcode").value = val; stopScan(); checkBarcode(val); }
-          else { const el = document.getElementById("repBarcode"); el.value = el.value ? `${el.value}, ${val}` : val; stopScan(); }
+          const val=txt.trim();
+          if(qrTarget==="manualBarcode"){document.getElementById("manualBarcode").value=val;stopScan();checkBarcode(val);}
+          else{const el=document.getElementById("repBarcode");el.value=el.value?`${el.value}, ${val}`:val;stopScan();}
         },()=>{});
-      }catch{ alert("Kamera açılamadı; barkodu manuel girebilirsin."); }
+      }catch{alert("Kamera açılamadı.");}
     }
-    async function stopScan(){
-      if(qr){ try{ await qr.stop(); await qr.clear(); }catch{} qr=null; }
-      document.getElementById("qrBox").classList.add("hidden");
-    }
-    document.getElementById("scanOpenBtn").addEventListener("click", ()=>startScan("manualBarcode"));
-    document.getElementById("repScanBtn").addEventListener("click", ()=>startScan("repBarcode"));
-    document.getElementById("repCamBarBtn").addEventListener("click", ()=>startScan("repBarcode"));
-    document.getElementById("qrStopBtn").addEventListener("click", stopScan);
-    document.getElementById("repAddBarBtn").addEventListener("click", ()=>{ const el=document.getElementById("repBarcode"); el.value = el.value ? el.value+", " : ""; el.focus(); });
+    async function stopScan(){if(qr){try{await qr.stop();await qr.clear();}catch{} qr=null;} document.getElementById("qrBox").classList.add("hidden");}
+    document.getElementById("scanOpenBtn").addEventListener("click",()=>startScan("manualBarcode"));
+    document.getElementById("repScanBtn").addEventListener("click",()=>startScan("repBarcode"));
+    document.getElementById("repCamBarBtn").addEventListener("click",()=>startScan("repBarcode"));
+    document.getElementById("qrStopBtn").addEventListener("click",stopScan);
+    document.getElementById("repAddBarBtn").addEventListener("click",()=>{const el=document.getElementById("repBarcode");el.value=el.value?el.value+", ":"";el.focus();});
 
-    // Tema
     function applyTheme(dark){
-      document.body.classList.toggle("dark", dark);
-      document.getElementById("themeToggle").classList.toggle("on", dark);
-      document.getElementById("themeTopBtn").textContent = dark ? "☀" : "☾";
-      document.getElementById("themeStateLabel").textContent = dark ? "Koyu tema aktif" : "Açık tema aktif";
-      setJ(K_THEME, dark);
+      document.body.classList.toggle("dark",dark);
+      document.getElementById("themeToggle").classList.toggle("on",dark);
+      document.getElementById("themeTopBtn").textContent=dark?"☀":"☾";
+      document.getElementById("themeStateLabel").textContent=dark?"Koyu tema aktif":"Açık tema aktif";
+      setJ(K_THEME,dark);
     }
-    const toggleTheme = () => applyTheme(!document.body.classList.contains("dark"));
-    document.getElementById("themeToggle").addEventListener("click", toggleTheme);
-    document.getElementById("themeTopBtn").addEventListener("click", toggleTheme);
+    const toggleTheme=()=>applyTheme(!document.body.classList.contains("dark"));
+    document.getElementById("themeToggle").addEventListener("click",toggleTheme);
+    document.getElementById("themeTopBtn").addEventListener("click",toggleTheme);
 
-    // Bildirim Merkezi
-    document.querySelectorAll("#reportModeSeg .seg-btn").forEach(b=>b.addEventListener("click",()=>{
-      document.querySelectorAll("#reportModeSeg .seg-btn").forEach(x=>x.classList.remove("active"));
-      b.classList.add("active");
-      reportMode = b.dataset.mode;
-      document.getElementById("productFields").classList.toggle("hidden", reportMode!=="product");
-    }));
-    document.getElementById("propLocalBtn").addEventListener("click",()=>{ propStatus="LOCAL"; document.getElementById("propLocalBtn").className="btn primary"; document.getElementById("propBoycottBtn").className="btn outline"; });
-    document.getElementById("propBoycottBtn").addEventListener("click",()=>{ propStatus="BOYCOTT"; document.getElementById("propBoycottBtn").className="btn primary"; document.getElementById("propLocalBtn").className="btn outline"; });
-
-    function renderDrafts(){
-      const d = getJ(K_DRAFTS,[]);
-      document.getElementById("myDraftsBox").innerHTML = d.map(x=>`<div class="box"><b>${esc(x.marka_adi)}</b> <span class="pill ${x.durum==="BOYCOTT"?"bad":"good"}">${esc(x.durum)}</span><div style="font-size:.8rem;color:var(--muted);margin-top:4px">${esc(x.barkod||"")} · ${esc(x.not||"")}</div></div>`).join("");
+    async function syncReports(){
+      const localDrafts=getJ(K_DRAFTS,[]);
+      if(sbReady()){
+        try{
+          const rows=await sbFetch("yerlibak_reports?order=created_at.desc");
+          PENDING=rows;
+          MY_REPORTS=rows.filter(r=>r.device_id===DEVICE_ID);
+          document.getElementById("sbBadge").textContent="Supabase Bağlı";
+        }catch{
+          PENDING=localDrafts; MY_REPORTS=localDrafts;
+          document.getElementById("sbBadge").textContent="Yerel Mod";
+        }
+      } else {
+        PENDING=localDrafts; MY_REPORTS=localDrafts;
+        document.getElementById("sbBadge").textContent="URL Gir";
+      }
+      renderMyReports();
+      if(adminUnlocked) renderAdminPending();
     }
 
-    document.getElementById("repSubmitBtn").addEventListener("click", async ()=>{
-      const name = document.getElementById("repName").value.trim() || (reportMode==="feedback" ? "Uygulama Geri Bildirimi" : "");
+    function renderMyReports(){
+      document.getElementById("myRepCount").textContent=MY_REPORTS.length;
+      document.getElementById("myDraftsBox").innerHTML=MY_REPORTS.map(x=>`
+        <div class="box">
+          <div class="hdr-row"><b>${esc(x.marka_adi)}</b>${statusPill(x.onay_durumu)}</div>
+          <div style="font-size:.8rem;color:var(--muted);margin-top:4px">${esc(x.barkod||"")} · ${esc(x.not_metni||x.not||"")}</div>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("repSubmitBtn").addEventListener("click",async()=>{
+      const name=document.getElementById("repName").value.trim()||(reportMode==="feedback"?"Uygulama Geri Bildirimi":"");
       if(!name) return alert("Marka/Ürün adı gir.");
-      const rec = {
-        id:"rep_"+Date.now(), mode:reportMode, marka_adi:name,
+      const rec={
+        id:"rep_"+Date.now()+"_"+Math.random().toString(36).slice(2,6),
+        device_id:DEVICE_ID, mode:reportMode, marka_adi:name,
         barkod:document.getElementById("repBarcode").value.trim(),
         durum:propStatus, kategori:repCat,
         mensei:document.getElementById("repOrigin").value.trim(),
-        not:document.getElementById("repNote").value.trim(),
-        tarih:new Date().toISOString()
+        not_metni:document.getElementById("repNote").value.trim(),
+        onay_durumu:"BEKLEMEDE"
       };
-      const d = getJ(K_DRAFTS,[]); d.unshift(rec); setJ(K_DRAFTS,d);
-      const wh = document.getElementById("admWebhookUrl").value.trim();
-      if(wh){ try{ await fetch(wh,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(rec)}); }catch{} }
+      const d=getJ(K_DRAFTS,[]); d.unshift(rec); setJ(K_DRAFTS,d);
+      if(sbReady()){ try{ await sbFetch("yerlibak_reports",{method:"POST",body:JSON.stringify(rec)}); }catch{} }
       ["repName","repBarcode","repOrigin","repNote"].forEach(id=>document.getElementById(id).value="");
-      renderDrafts();
-      await loadPending();
-      alert("Bildirim kaydedildi.");
+      await syncReports();
+      alert("Bildirim gönderildi (Beklemede).");
     });
+    document.getElementById("repRefreshBtn").addEventListener("click",syncReports);
 
-    document.getElementById("repDownloadBtn").addEventListener("click", ()=>{
-      const blob = new Blob([JSON.stringify(getJ(K_DRAFTS,[]),null,2)],{type:"application/json"});
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "pending_reports.json"; a.click();
-    });
-
-    // 7 Tıklamalı 1453 Yönetim Paneli
-    document.getElementById("secretAdminTrigger").addEventListener("click", ()=>{
-      pinClicks++;
-      if(pinClicks >= 7){
-        pinClicks = 0;
-        const p = prompt("Yönetici PIN:");
-        if(p === ADMIN_PIN){
-          adminUnlocked = true;
-          document.getElementById("adminSheet").classList.add("open");
-          renderAdminLists();
-        } else if(p !== null) alert("Hatalı PIN.");
-      }
-    });
-    document.getElementById("admLockBtn").addEventListener("click", ()=>{ adminUnlocked=false; document.getElementById("adminSheet").classList.remove("open"); });
-    document.getElementById("admCloseBtn").addEventListener("click", ()=>document.getElementById("adminSheet").classList.remove("open"));
-
-    document.getElementById("admStLocal").addEventListener("click",()=>{ admStatus="LOCAL"; document.getElementById("admStLocal").classList.add("active"); document.getElementById("admStBoycott").classList.remove("active"); });
-    document.getElementById("admStBoycott").addEventListener("click",()=>{ admStatus="BOYCOTT"; document.getElementById("admStBoycott").classList.add("active"); document.getElementById("admStLocal").classList.remove("active"); });
-
-    document.getElementById("admAddBtn").addEventListener("click", ()=>{
-      const name = document.getElementById("admName").value.trim();
-      const po = document.getElementById("admParentOrigin").value.trim();
-      if(!name || !po) return alert("Marka Adı ve Çatı Şirket & Menşei zorunlu.");
-      const added = getJ(K_ADDED,[]);
-      added.unshift({
-        id:"custom_"+Date.now(), marka_adi:name, cati_sirket:po, mensei:po,
-        kategori:admCat, durum:admStatus,
-        barkod:getBarcodes({barkod:document.getElementById("admBarcode").value}),
-        aciklama:document.getElementById("admDesc").value.trim()
-      });
-      setJ(K_ADDED,added);
-      ["admName","admParentOrigin","admBarcode","admDesc"].forEach(id=>document.getElementById(id).value="");
-      rebuildItems();
-      alert("Marka listeye eklendi.");
-    });
-
-    document.getElementById("admExportAllBtn").addEventListener("click", async ()=>{
-      const payload = { added:getJ(K_ADDED,[]), patch:getJ(K_PATCH,{}) };
-      const txt = JSON.stringify(payload,null,2);
-      try{ await navigator.clipboard.writeText(txt); }catch{}
-      const blob = new Blob([txt],{type:"application/json"});
-      const a = document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="yerlibak_guncel_patch.json"; a.click();
-    });
-
-    // GitHub Token & Doğrudan Yayınlama
-    document.getElementById("ghPat").value = localStorage.getItem(K_PAT) || "";
-    document.getElementById("ghPatEye").addEventListener("click", ()=>{ const el=document.getElementById("ghPat"); el.type = el.type==="password"?"text":"password"; });
-    document.getElementById("ghSavePatBtn").addEventListener("click", ()=>{ localStorage.setItem(K_PAT,document.getElementById("ghPat").value.trim()); document.getElementById("ghStatus").textContent="Token bu cihazda kaydedildi."; });
-
-    async function ghPutFile(path, contentObj, message){
-      const pat = (document.getElementById("ghPat").value || localStorage.getItem(K_PAT) || "").trim();
-      if(!pat) throw new Error("Önce GitHub Token (PAT) gir.");
-      const api = `https://api.github.com/repos/${GH_REPO}/contents/${path}`;
-      const headers = { Authorization:`Bearer ${pat}`, Accept:"application/vnd.github+json" };
-      let sha;
-      const g = await fetch(api,{headers});
-      if(g.ok){ const j = await g.json(); sha = j.sha; }
-      const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(contentObj,null,2))));
-      const put = await fetch(api,{method:"PUT",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify({message,content:b64,...(sha?{sha}:{})})});
-      if(!put.ok) throw new Error("GitHub yazma hatası: "+put.status);
+    async function setReportStatus(id, onay_durumu){
+      if(sbReady()){ try{ await sbFetch(`yerlibak_reports?id=eq.${encodeURIComponent(id)}`,{method:"PATCH",body:JSON.stringify({onay_durumu})}); }catch{} }
+      const d=getJ(K_DRAFTS,[]).map(r=>r.id===id?{...r,onay_durumu}:r);
+      setJ(K_DRAFTS,d);
+      await syncReports();
     }
 
-    document.getElementById("ghPublishBtn").addEventListener("click", async ()=>{
-      const st = document.getElementById("ghStatus");
-      st.textContent = "Yayınlanıyor...";
-      try{
-        await ghPutFile("data/markalar_eklenenler.json", { markalar:getJ(K_ADDED,[]), patch:getJ(K_PATCH,{}) }, "admin: update brands via YerliBak web");
-        st.textContent = "GitHub'a yayınlandı.";
-      }catch(e){ st.textContent = e.message; }
-    });
-
-    async function loadPending(){
-      let repoList = [];
-      try{ const r = await fetch("data/pending_reports.json"); if(r.ok){ const d = await r.json(); repoList = Array.isArray(d)?d:(d.reports||[]); } }catch{}
-      const drafts = getJ(K_DRAFTS,[]);
-      PENDING = [
-        ...drafts.map((x,i)=>({...x,_src:"draft",_i:i})),
-        ...repoList.map((x,i)=>({...x,_src:"repo",_i:i}))
-      ];
-      document.getElementById("pendingNum").textContent = PENDING.length;
-      document.getElementById("pendingBox").innerHTML = PENDING.length ? PENDING.map((p,idx)=>`
+    function renderAdminPending(){
+      document.getElementById("pendingNum").textContent=PENDING.length;
+      document.getElementById("pendingBox").innerHTML=PENDING.length?PENDING.map(p=>`
         <div class="box" style="margin-bottom:8px">
-          <b>${esc(p.marka_adi)}</b> <span class="pill ${p.durum==="BOYCOTT"?"bad":"good"}">${esc(p.durum||"LOCAL")}</span>
-          <div style="font-size:.78rem;color:var(--muted)">Barkod: ${esc(p.barkod||"-")} · ${esc(p.not||"")}</div>
+          <div class="hdr-row"><b>${esc(p.marka_adi)}</b>${statusPill(p.onay_durumu)}</div>
+          <div style="font-size:.78rem;color:var(--muted);margin-top:4px">${esc(p.barkod||"-")} · ${esc(p.not_metni||p.not||"")}</div>
           <div class="row" style="margin-top:8px">
-            <button class="btn primary" type="button" onclick="approvePending(${idx})" style="padding:7px 10px">Onayla & Ekle</button>
-            <button class="btn danger" type="button" onclick="removePending(${idx})" style="padding:7px 10px">Sil</button>
+            <button class="btn warn" type="button" onclick="setReportStatus('${esc(p.id)}','INCELENIYOR')" style="padding:7px 10px">İncelemeye Al</button>
+            <button class="btn primary" type="button" onclick="approveReport('${esc(p.id)}')" style="padding:7px 10px">Onayla & Ekle</button>
+            <button class="btn danger" type="button" onclick="setReportStatus('${esc(p.id)}','REDDEDILDI')" style="padding:7px 10px">Reddet</button>
           </div>
         </div>
-      `).join("") : `<small style="color:var(--muted)">Merkezi bildirim havuzunda (pending_reports.json) henüz bekleyen bildirim yok.</small>`;
+      `).join(""):`<small style="color:var(--muted)">Bekleyen bildirim yok.</small>`;
     }
 
-    function approvePending(idx){
-      const p = PENDING[idx]; if(!p) return;
-      const added = getJ(K_ADDED,[]);
-      added.unshift({ id:"rep_ok_"+Date.now(), marka_adi:p.marka_adi, kategori:p.kategori||"Gıda", durum:p.durum||"LOCAL", barkod:getBarcodes(p), cati_sirket:p.mensei||"", mensei:p.mensei||"", aciklama:p.not||"" });
+    async function approveReport(id){
+      const p=PENDING.find(x=>x.id===id); if(!p) return;
+      const added=getJ(K_ADDED,[]);
+      added.unshift({id:"rep_ok_"+Date.now(),marka_adi:p.marka_adi,kategori:p.kategori||"Gıda",durum:p.durum||"LOCAL",barkod:getBarcodes(p),cati_sirket:p.mensei||"",mensei:p.mensei||"",aciklama:p.not_metni||p.not||""});
       setJ(K_ADDED,added);
-      removePending(idx);
+      await setReportStatus(id,"EKLENDI");
       rebuildItems();
     }
-    function removePending(idx){
-      const p = PENDING[idx]; if(!p) return;
-      if(p._src==="draft"){ const d=getJ(K_DRAFTS,[]); d.splice(p._i,1); setJ(K_DRAFTS,d); renderDrafts(); }
-      loadPending();
-    }
-    document.getElementById("reloadPendingBtn").addEventListener("click", loadPending);
 
-    function renderAdminLists(){
-      const f = document.getElementById("admFilter").value.trim().toLowerCase();
-      const list = ITEMS.filter(m=>!f || String(m.marka_adi||"").toLowerCase().includes(f));
-      document.getElementById("admFilterInfo").textContent = `İlk ${Math.min(40,list.length)} / ${ITEMS.length} marka gösteriliyor.`;
-      document.getElementById("admBrandList").innerHTML = list.slice(0,40).map(m=>{
-        const bad = isBoy(m);
+    document.getElementById("secretAdminTrigger").addEventListener("click",()=>{
+      pinClicks++;
+      if(pinClicks>=7){pinClicks=0;const p=prompt("Yönetici PIN:"); if(p===ADMIN_PIN){adminUnlocked=true;document.getElementById("adminSheet").classList.add("open");renderAdminPending();renderAdminBrands();} else if(p!==null) alert("Hatalı PIN.");}
+    });
+    document.getElementById("admLockBtn").addEventListener("click",()=>{adminUnlocked=false;document.getElementById("adminSheet").classList.remove("open");});
+    document.getElementById("admCloseBtn").addEventListener("click",()=>document.getElementById("adminSheet").classList.remove("open");
+    document.getElementById("reloadPendingBtn").addEventListener("click",syncReports);
+
+    document.getElementById("admStLocal").addEventListener("click",()=>{admStatus="LOCAL";admStLocal.classList.add("active");admStBoycott.classList.remove("active");});
+    document.getElementById("admStBoycott").addEventListener("click",()=>{admStatus="BOYCOTT";admStBoycott.classList.add("active");admStLocal.classList.remove("active");});
+    document.getElementById("admAddBtn").addEventListener("click",()=>{
+      const name=document.getElementById("admName").value.trim(), po=document.getElementById("admParentOrigin").value.trim();
+      if(!name||!po) return alert("Marka Adı ve Çatı Şirket & Menşei zorunlu.");
+      const added=getJ(K_ADDED,[]);
+      added.unshift({id:"custom_"+Date.now(),marka_adi:name,cati_sirket:po,mensei:po,kategori:admCat,durum:admStatus,barkod:getBarcodes({barkod:document.getElementById("admBarcode").value}),aciklama:document.getElementById("admDesc").value.trim()});
+      setJ(K_ADDED,added); rebuildItems(); alert("Eklendi.");
+    });
+    document.getElementById("admExportAllBtn").addEventListener("click",()=>{
+      const blob=new Blob([JSON.stringify({markalar:getJ(K_ADDED,[]),patch:getJ(K_PATCH,{})},null,2)],{type:"application/json"});
+      const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="markalar_eklenenler.json";a.click();
+    });
+
+    document.getElementById("ghPat").value=localStorage.getItem(K_PAT)||"";
+    document.getElementById("ghPatEye").addEventListener("click",()=>{const el=document.getElementById("ghPat");el.type=el.type==="password"?"text":"password";});
+    document.getElementById("ghSavePatBtn").addEventListener("click",()=>{localStorage.setItem(K_PAT,document.getElementById("ghPat").value.trim());document.getElementById("ghStatus").textContent="Token kaydedildi.";});
+    document.getElementById("ghPublishBtn").addEventListener("click",async()=>{
+      const st=document.getElementById("ghStatus"); st.textContent="Yayınlanıyor...";
+      try{
+        const pat=(document.getElementById("ghPat").value||localStorage.getItem(K_PAT)||"").trim();
+        if(!pat) throw new Error("PAT gir.");
+        const api=`https://api.github.com/repos/${GH_REPO}/contents/data/markalar_eklenenler.json`;
+        const h={Authorization:`Bearer ${pat}`,Accept:"application/vnd.github+json"};
+        const g=await fetch(api,{headers:h}); const sha=g.ok?(await g.json()).sha:undefined;
+        const payload={markalar:getJ(K_ADDED,[]),patch:getJ(K_PATCH,{})};
+        const b64=btoa(unescape(encodeURIComponent(JSON.stringify(payload,null,2))));
+        const put=await fetch(api,{method:"PUT",headers:{...h,"Content-Type":"application/json"},body:JSON.stringify({message:"admin: publish YerliBak brands",content:b64,...(sha?{sha}:{})})});
+        if(!put.ok) throw new Error("GitHub hata: "+put.status);
+        st.textContent="Yayınlandı.";
+      }catch(e){st.textContent=e.message;}
+    });
+
+    function renderAdminBrands(){
+      const f=document.getElementById("admFilter").value.trim().toLowerCase();
+      const list=ITEMS.filter(m=>!f||String(m.marka_adi||"").toLowerCase().includes(f));
+      document.getElementById("admBrandList").innerHTML=list.slice(0,30).map(m=>{
+        const bad=isBoy(m);
         return `<div class="box" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px">
-          <div style="min-width:0"><b>${esc(m.marka_adi)}</b><small style="display:block;color:var(--muted)">${esc(m.kategori||"")} · ${getBarcodes(m).length} barkod</small><small style="color:${bad?"var(--red)":"var(--green2)"}">${bad?"Boykot Listesinde":"Yerli"}</small></div>
-          <div class="row">
-            <button class="btn outline" type="button" onclick="addBarToBrand('${esc(m._key)}')" style="padding:6px 9px">+ Barkod</button>
-            <button class="btn ghost" type="button" onclick="toggleBrandStatus('${esc(m._key)}')" style="padding:6px 9px">⇄ Değiştir</button>
-          </div>
+          <div style="min-width:0"><b>${esc(m.marka_adi)}</b><small style="display:block;color:${bad?"var(--red)":"var(--green2)"}">${bad?"Boykot Listesinde":"Yerli"}</small></div>
+          <button class="btn ghost" type="button" onclick="toggleBrand('${esc(m._key)}')" style="padding:6px 10px">⇄ Değiştir</button>
         </div>`;
       }).join("");
     }
-    function toggleBrandStatus(key){
-      const cur = ITEMS.find(m=>m._key===key); if(!cur) return;
-      const patch = getJ(K_PATCH,{});
-      patch[key] = { ...(patch[key]||{}), durum: isBoy(cur) ? "LOCAL" : "BOYCOTT" };
-      setJ(K_PATCH,patch);
-      rebuildItems();
+    function toggleBrand(key){
+      const cur=ITEMS.find(m=>m._key===key); if(!cur) return;
+      const patch=getJ(K_PATCH,{}); patch[key]={...(patch[key]||{}),durum:isBoy(cur)?"LOCAL":"BOYCOTT"}; setJ(K_PATCH,patch); rebuildItems();
     }
-    function addBarToBrand(key){
-      const cur = ITEMS.find(m=>m._key===key); if(!cur) return;
-      const b = prompt("Eklenecek barkod:"); if(!b) return;
-      const bars = Array.from(new Set([...getBarcodes(cur), b.trim()]));
-      const patch = getJ(K_PATCH,{});
-      patch[key] = { ...(patch[key]||{}), barkod: bars };
-      setJ(K_PATCH,patch);
-      rebuildItems();
-    }
-    document.getElementById("admFilter").addEventListener("input", renderAdminLists);
+    document.getElementById("admFilter").addEventListener("input",renderAdminBrands);
 
-    // Sekme & Chip kurulumları
     function switchTab(name){
       document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.tab===name));
       ["search","categories","report","settings"].forEach(s=>document.getElementById("tab-"+s).classList.toggle("hidden",s!==name));
-      if(name==="report") renderDrafts();
+      if(name==="report") syncReports();
     }
     document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>switchTab(t.dataset.tab)));
 
     function initChips(){
-      const h = document.getElementById("homeCatChips");
-      h.innerHTML = `<button class="chip active" data-hc="ALL">Tümü</button>` + CATEGORIES.slice(0,8).map(c=>`<button class="chip" data-hc="${esc(c)}">${esc(c)}</button>`).join("");
-      h.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{ h.querySelectorAll(".chip").forEach(x=>x.classList.remove("active")); b.classList.add("active"); homeCat=b.dataset.hc; renderHome(); }));
-
-      const cf = document.getElementById("catFilterChips");
-      cf.innerHTML = `<button class="chip active" data-cc="ALL">Tümü</button>` + CATEGORIES.map(c=>`<button class="chip" data-cc="${esc(c)}">${esc(c)}</button>`).join("");
-      cf.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{ cf.querySelectorAll(".chip").forEach(x=>x.classList.remove("active")); b.classList.add("active"); catTabCat=b.dataset.cc; renderCatTab(); }));
-
-      const rc = document.getElementById("repCatChips");
-      rc.innerHTML = CATEGORIES.map((c,i)=>`<button class="chip ${i===0?"active":""}" data-rc="${esc(c)}" type="button">${esc(c)}</button>`).join("");
-      rc.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{ rc.querySelectorAll(".chip").forEach(x=>x.classList.remove("active")); b.classList.add("active"); repCat=b.dataset.rc; }));
-
-      const ac = document.getElementById("admCatChips");
-      ac.innerHTML = CATEGORIES.map(c=>`<button class="chip ${c===admCat?"active":""}" data-ac="${esc(c)}" type="button">${esc(c)}</button>`).join("");
-      ac.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{ ac.querySelectorAll(".chip").forEach(x=>x.classList.remove("active")); b.classList.add("active"); admCat=b.dataset.ac; }));
+      const h=document.getElementById("homeCatChips");
+      h.innerHTML=`<button class="chip active" data-hc="ALL">Tümü</button>`+CATEGORIES.slice(0,8).map(c=>`<button class="chip" data-hc="${esc(c)}">${esc(c)}</button>`).join("");
+      h.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{h.querySelectorAll(".chip").forEach(x=>x.classList.remove("active"));b.classList.add("active");homeCat=b.dataset.hc;renderHome();}));
+      const cf=document.getElementById("catFilterChips");
+      cf.innerHTML=`<button class="chip active" data-cc="ALL">Tümü</button>`+CATEGORIES.map(c=>`<button class="chip" data-cc="${esc(c)}">${esc(c)}</button>`).join("");
+      cf.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{cf.querySelectorAll(".chip").forEach(x=>x.classList.remove("active"));b.classList.add("active");catTabCat=b.dataset.cc;renderCatTab();}));
+      const rc=document.getElementById("repCatChips");
+      rc.innerHTML=CATEGORIES.map((c,i)=>`<button class="chip ${i===0?"active":""}" data-rc="${esc(c)}" type="button">${esc(c)}</button>`).join("");
+      rc.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{rc.querySelectorAll(".chip").forEach(x=>x.classList.remove("active"));b.classList.add("active");repCat=b.dataset.rc;}));
+      const ac=document.getElementById("admCatChips");
+      ac.innerHTML=CATEGORIES.map(c=>`<button class="chip ${c===admCat?"active":""}" data-ac="${esc(c)}" type="button">${esc(c)}</button>`).join("");
+      ac.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{ac.querySelectorAll(".chip").forEach(x=>x.classList.remove("active"));b.classList.add("active");admCat=b.dataset.ac;}));
     }
-
-    document.querySelectorAll("#statusFilterChips .chip").forEach(b=>b.addEventListener("click",()=>{
-      document.querySelectorAll("#statusFilterChips .chip").forEach(x=>x.classList.remove("active"));
-      b.classList.add("active"); catTabFilter=b.dataset.st; renderCatTab();
-    }));
-
-    document.getElementById("q").addEventListener("input", renderHome);
-    document.getElementById("checkUpdateBtn").addEventListener("click", async ()=>{
-      document.getElementById("updateMsg").textContent = "Kontrol ediliyor...";
-      await loadAllData();
-      document.getElementById("updateMsg").textContent = `Güncel (${ITEMS.length} marka).`;
-    });
+    document.querySelectorAll("#statusFilterChips .chip").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("#statusFilterChips .chip").forEach(x=>x.classList.remove("active"));b.classList.add("active");catTabFilter=b.dataset.st;renderCatTab();}));
+    document.getElementById("q").addEventListener("input",renderHome);
 
     async function loadAllData(){
-      const all = [];
+      const all=[];
       for(const u of FILES){
-        try{
-          const r = await fetch(`${u}?t=${Date.now()}`);
-          if(!r.ok) continue;
-          const {meta,list} = parseChunk(await r.text());
-          META = {...META,...meta};
-          all.push(...list);
-        }catch{}
+        try{ const r=await fetch(`${u}?t=${Date.now()}`,{cache:"no-store"}); if(!r.ok) continue; const {meta,list}=parseChunk(await r.text()); META={...META,...meta}; all.push(...list); }catch{}
       }
-      RAW = all;
-      rebuildItems();
-      await loadPending();
+      RAW=all; rebuildItems(); await syncReports();
     }
+    document.getElementById("checkUpdateBtn").addEventListener("click",async()=>{updateMsg.textContent="Kontrol ediliyor...";await loadAllData();updateMsg.textContent=`Güncel (${ITEMS.length} marka).`;});
 
-    applyTheme(!!getJ(K_THEME,false));
-    initChips();
-    loadAllData();
+    applyTheme(!!getJ(K_THEME,false)); initChips(); loadAllData();
   </script>
 </body>
 </html>
