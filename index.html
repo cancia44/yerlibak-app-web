@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Yerli Bak — Mobil Web</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     :root{--bg:#eef2f6;--card:#fff;--txt:#0f172a;--muted:#64748b;--line:#e2e8f0;--accent:#0f766e;--accent2:#115e59;--local:#15803d;--boycott:#b91c1c}
     *{box-sizing:border-box}
@@ -11,7 +12,7 @@
     .app-shell{max-width:460px;margin:0 auto;min-height:100vh;background:#f8fafc;box-shadow:0 12px 40px rgba(15,23,42,.12);display:flex;flex-direction:column;position:relative}
     header{position:sticky;top:0;z-index:10;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;padding:16px 18px}
     .top-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
-    header h1{margin:0;font-size:1.15rem;letter-spacing:-.01em}
+    header h1{margin:0;font-size:1.15rem;user-select:none;cursor:pointer}
     .ver-pill{background:rgba(255,255,255,.18);padding:3px 9px;border-radius:999px;font-size:.75rem;font-weight:700}
     header p{margin:5px 0 0;font-size:.82rem;opacity:.92}
     main{flex:1;padding:14px 14px 86px}
@@ -23,12 +24,13 @@
     input,select,textarea,button{font:inherit}
     input,select,textarea{width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:11px;background:#fff}
     .search-row{display:flex;gap:8px}
-    button.primary{background:var(--accent);color:#fff;border:0;border-radius:11px;padding:10px 13px;cursor:pointer;font-weight:600;white-space:nowrap}
+    button.primary{background:var(--accent);color:#fff;border:0;border-radius:11px;padding:10px 12px;cursor:pointer;font-weight:600;white-space:nowrap}
+    button.warn{background:#b45309;color:#fff;border:0;border-radius:11px;padding:9px 12px;cursor:pointer;font-weight:600}
+    button.danger{background:#b91c1c;color:#fff;border:0;border-radius:11px;padding:9px 12px;cursor:pointer;font-weight:600}
     .chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
     .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 11px;font-size:.8rem;cursor:pointer;color:var(--txt)}
     .chip.active{background:var(--accent);color:#fff;border-color:var(--accent)}
-    .card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:12px 13px;margin-bottom:9px;cursor:pointer;transition:transform .08s ease,border-color .12s ease}
-    .card:hover{border-color:#94a3b8;transform:translateY(-1px)}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:12px 13px;margin-bottom:9px;cursor:pointer}
     .card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
     .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.72rem;font-weight:700;white-space:nowrap}
     .local{background:#dcfce7;color:var(--local)}
@@ -39,19 +41,21 @@
     .tab{border:0;background:none;padding:10px 4px;font-size:.78rem;color:var(--muted);cursor:pointer}
     .tab.active{color:var(--accent);font-weight:700;box-shadow:inset 0 2px 0 var(--accent)}
     .hidden{display:none}
-    .modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.5);display:none;align-items:flex-end;justify-content:center;z-index:30}
+    .modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:flex-end;justify-content:center;z-index:30}
     .modal-bg.open{display:flex}
-    .modal{width:100%;max-width:460px;background:#fff;border-radius:18px 18px 0 0;padding:18px;max-height:80vh;overflow:auto}
+    .modal{width:100%;max-width:460px;background:#fff;border-radius:18px 18px 0 0;padding:18px;max-height:85vh;overflow:auto}
     .modal h3{margin:0 0 8px}
     .kv{font-size:.86rem;margin:6px 0;color:#334155}
     .kv b{color:var(--txt)}
+    #qrReader{width:100%;border-radius:12px;overflow:hidden;margin-top:8px}
+    .row-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
   </style>
 </head>
 <body>
   <div class="app-shell">
     <header>
       <div class="top-row">
-        <h1>Yerli Bak</h1>
+        <h1 id="brandTitle" title="7 kez tıklayarak yönetim panelini aç">Yerli Bak</h1>
         <span class="ver-pill" id="verPill">v10.0</span>
       </div>
       <p id="status">Veriler yükleniyor...</p>
@@ -68,7 +72,13 @@
         <div class="box">
           <div class="search-row">
             <input id="q" type="search" placeholder="869... barkod veya marka adı" autocomplete="off" />
-            <button class="primary" id="sampleBtn" type="button" title="Örnek arama">Dene</button>
+            <button class="primary" id="scanBtn" type="button">Barkod</button>
+          </div>
+          <div id="qrBox" class="hidden">
+            <div id="qrReader"></div>
+            <div class="row-actions">
+              <button class="chip" id="stopScanBtn" type="button">Kamerayı Kapat</button>
+            </div>
           </div>
           <div class="chips" id="statusChips">
             <button class="chip active" data-filter="ALL">Tümü</button>
@@ -90,20 +100,25 @@
       <section id="tab-report" class="hidden">
         <div class="box">
           <strong>Eksik Marka / Barkod Bildir</strong>
-          <div class="meta">Taslaklar cihazda saklanır; JSON olarak indirebilir veya özetini kopyalayabilirsin.</div>
+          <div class="meta">Bildirimler cihazda taslak olarak tutulur; yönetim panelinde onaylayıp markalara ekleyebilirsin.</div>
           <div style="display:grid;gap:9px;margin-top:10px">
             <input id="repName" placeholder="Marka adı" />
-            <input id="repBarcode" placeholder="Barkod (opsiyonel)" />
+            <div class="search-row">
+              <input id="repBarcode" placeholder="Barkod (opsiyonel)" />
+              <button class="chip" id="repScanBtn" type="button">Tara</button>
+            </div>
             <select id="repStatus">
               <option value="LOCAL">Yerli</option>
               <option value="BOYCOTT">Boykot</option>
               <option value="OTHER">Diğer</option>
             </select>
-            <textarea id="repNote" rows="3" placeholder="Açıklama / menşei notu"></textarea>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button class="primary" id="repSave" type="button">Taslağa Ekle</button>
+            <input id="repCategory" placeholder="Kategori (örn: Gıda, İçecek)" />
+            <input id="repOrigin" placeholder="Menşei (örn: Türkiye)" />
+            <textarea id="repNote" rows="2" placeholder="Çatı şirket / açıklama notu"></textarea>
+            <div class="row-actions">
+              <button class="primary" id="repSave" type="button">Bildirimi Gönder</button>
               <button class="chip" id="repExport" type="button">JSON İndir</button>
-              <button class="chip" id="repCopy" type="button">Özeti Kopyala</button>
+              <button class="chip" id="repCopy" type="button">Kopyala</button>
             </div>
           </div>
         </div>
@@ -114,7 +129,47 @@
         <div class="box">
           <strong>Veritabanı ve Test Bilgisi</strong>
           <div class="meta" id="dbInfo">Yükleniyor...</div>
-          <div class="meta" style="margin-top:8px">Kartlara tıklayarak barkod, çatı şirket ve menşei detayını açabilirsin.</div>
+          <div class="row-actions">
+            <button class="chip" id="openAdminBtn" type="button">Yönetim Paneli (PIN)</button>
+          </div>
+        </div>
+
+        <div class="box hidden" id="adminPanel">
+          <div class="card-top">
+            <strong>Yönetim Paneli</strong>
+            <button class="chip" id="closeAdminBtn" type="button">Kapat</button>
+          </div>
+          <div class="meta">Gelen bildirimleri incele, onaylayıp ekle veya eksik markayı manuel ekle/güncelle.</div>
+
+          <div style="margin-top:12px">
+            <strong>Bildirilen Markalar (<span id="pendingCount">0</span>)</strong>
+            <div id="pendingList" style="margin-top:8px"></div>
+          </div>
+
+          <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
+            <strong id="adminFormTitle">Marka Ekle / Güncelle</strong>
+            <div style="display:grid;gap:8px;margin-top:8px">
+              <input id="admId" placeholder="ID (boş bırakılırsa otomatik)" />
+              <input id="admName" placeholder="Marka adı *" />
+              <input id="admBarcode" placeholder="Barkod (virgülle ayırabilirsin)" />
+              <select id="admStatus">
+                <option value="LOCAL">LOCAL (Yerli)</option>
+                <option value="BOYCOTT">BOYCOTT (Boykot)</option>
+                <option value="OTHER">OTHER</option>
+              </select>
+              <input id="admCategory" placeholder="Kategori" />
+              <input id="admParent" placeholder="Çatı şirket" />
+              <input id="admOrigin" placeholder="Menşei" />
+              <div class="row-actions">
+                <button class="primary" id="admSaveBtn" type="button">Kaydet / Güncelle</button>
+                <button class="chip" id="admClearBtn" type="button">Temizle</button>
+              </div>
+              <div class="row-actions">
+                <button class="warn" id="exportPatchBtn" type="button">Güncel Patch JSON İndir</button>
+                <button class="chip" id="exportAddedBtn" type="button">Eklenenler JSON</button>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
     </main>
@@ -138,23 +193,124 @@
   </div>
 
   <script>
+    const ADMIN_PIN = "1923";
     const FILES = [
       "data/markalar_1.json","data/markalar_2.json","data/markalar_3.json",
       "data/markalar_4.json","data/markalar_5.json","data/markalar_6.json"
     ];
+    const DRAFT_KEY = "yerlibak_draft_reports";
+    const PATCH_KEY = "yerlibak_admin_patch";
+    const ADDED_KEY = "yerlibak_admin_added";
+
     let ITEMS = [];
+    let PENDING = [];
     let statusFilter = "ALL";
+    let adminUnlocked = false;
+    let titleClicks = 0;
+    let qrScanner = null;
+    let qrTargetInput = "q";
 
     const cleanVer = v => String(v || "10.0").replace(/^v+/i, "");
     const isLocal = d => d.includes("LOCAL") || d.includes("YERL");
     const isBoycott = d => d.includes("BOYCOTT") || d.includes("BOYKOT");
+    const escapeHtml = s => String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+    const getJson = (k, def) => { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(def)); } catch { return def; } };
+    const setJson = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
     const getBarcode = m => {
       const r = m.barkod ?? m.barcode ?? m.barkodlar ?? m.barcodes ?? "";
       return Array.isArray(r) ? r.join(", ") : String(r || "");
     };
 
-    const escapeHtml = s => String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    function parseChunk(text) {
+      const clean = text.replace(/^\uFEFF/, "").trim();
+      if (!clean) return { meta: {}, list: [] };
+      const p = JSON.parse(clean);
+      if (Array.isArray(p)) return { meta: {}, list: p };
+      const list = p.markalar || p.items || p.brands || p.data || [];
+      return { meta: p, list: Array.isArray(list) ? list : [] };
+    }
+
+    function applyOverrides(baseItems) {
+      const map = new Map();
+      for (const it of baseItems) {
+        if (!it || typeof it !== "object") continue;
+        const k = String(it.id || getBarcode(it) || it.marka_adi || it.ad || "").trim();
+        if (k) map.set(k, { ...it });
+      }
+      const patch = getJson(PATCH_KEY, {});
+      for (const [k, v] of Object.entries(patch)) {
+        map.set(k, { ...(map.get(k) || {}), ...v, id: k });
+      }
+      const added = getJson(ADDED_KEY, []);
+      for (const it of added) {
+        const k = String(it.id || getBarcode(it) || it.marka_adi || "").trim();
+        if (k) map.set(k, { ...it, id: k });
+      }
+      return Array.from(map.values()).map((it, i) => ({ ...it, _idx: i }));
+    }
+
+    let RAW_BASE = [];
+    let META = {};
+
+    function refreshStatsAndViews() {
+      ITEMS = applyOverrides(RAW_BASE);
+      const ver = cleanVer(META.surum_etiketi);
+      let localCount = 0, boycottCount = 0;
+      for (const m of ITEMS) {
+        const d = String(m.durum || m.status || "").toUpperCase();
+        if (isLocal(d)) localCount++;
+        else if (isBoycott(d)) boycottCount++;
+      }
+      document.getElementById("verPill").textContent = `v${ver}`;
+      document.getElementById("stTotal").textContent = ITEMS.length;
+      document.getElementById("stLocal").textContent = localCount;
+      document.getElementById("stBoycott").textContent = boycottCount;
+      document.getElementById("status").textContent = `${ITEMS.length} kayıt hazır · v${ver}`;
+      document.getElementById("dbInfo").textContent = `Toplam kayıt: ${ITEMS.length} | Sürüm: v${ver} | Güncelleme: ${META.son_guncelleme || "-"}`;
+      buildCategories();
+      renderSearch();
+      if (adminUnlocked) renderAdminPending();
+    }
+
+    async function loadPendingRepo() {
+      let repoPending = [];
+      try {
+        const r = await fetch("data/pending_reports.json");
+        if (r.ok) {
+          const data = await r.json();
+          repoPending = Array.isArray(data) ? data : (data.reports || data.pending_reports || []);
+        }
+      } catch {}
+      const drafts = getJson(DRAFT_KEY, []);
+      PENDING = [
+        ...drafts.map((d, i) => ({ ...d, _src: "draft", _i: i })),
+        ...repoPending.map((d, i) => ({ ...d, _src: "repo", _i: i }))
+      ];
+    }
+
+    async function init() {
+      const map = new Map();
+      for (const u of FILES) {
+        try {
+          const r = await fetch(u);
+          if (!r.ok) continue;
+          const { meta: m, list } = parseChunk(await r.text());
+          META = { ...META, ...m };
+          for (const it of list) {
+            if (!it || typeof it !== "object") continue;
+            const k = it.id || getBarcode(it) || it.marka_adi || it.ad;
+            if (k && !map.has(k)) map.set(k, it);
+          }
+          document.getElementById("status").textContent = `Yükleniyor... (${map.size} kayıt)`;
+        } catch {}
+      }
+      RAW_BASE = Array.from(map.values());
+      await loadPendingRepo();
+      refreshStatsAndViews();
+      renderDrafts();
+    }
 
     function openDetail(idx) {
       const m = ITEMS[idx];
@@ -167,69 +323,41 @@
         <div class="kv"><b>Kategori:</b> ${escapeHtml(m.kategori || "-")}</div>
         <div class="kv"><b>Çatı Şirket:</b> ${escapeHtml(m.cati_sirket || "-")}</div>
         <div class="kv"><b>Menşei:</b> ${escapeHtml(m.mensei || "-")}</div>
+        ${adminUnlocked ? `<div class="row-actions"><button class="warn" type="button" onclick="editInAdmin(${idx})">Yönetim Panelinde Güncelle</button></div>` : ""}
       `;
       document.getElementById("modalBg").classList.add("open");
+    }
+
+    function editInAdmin(idx) {
+      const m = ITEMS[idx];
+      if (!m) return;
+      document.getElementById("modalBg").classList.remove("open");
+      switchTab("info");
+      document.getElementById("adminPanel").classList.remove("hidden");
+      document.getElementById("admId").value = m.id || getBarcode(m) || m.marka_adi || "";
+      document.getElementById("admName").value = m.marka_adi || m.ad || "";
+      document.getElementById("admBarcode").value = getBarcode(m);
+      document.getElementById("admStatus").value = (String(m.durum || "LOCAL").toUpperCase().includes("BOYC") ? "BOYCOTT" : "LOCAL");
+      document.getElementById("admCategory").value = m.kategori || "";
+      document.getElementById("admParent").value = m.cati_sirket || "";
+      document.getElementById("admOrigin").value = m.mensei || "";
+      document.getElementById("adminFormTitle").textContent = "Mevcut Markayı Güncelle";
     }
 
     document.getElementById("mClose").addEventListener("click", () => document.getElementById("modalBg").classList.remove("open"));
     document.getElementById("modalBg").addEventListener("click", e => { if (e.target.id === "modalBg") e.currentTarget.classList.remove("open"); });
 
     function cardHtml(m) {
-      const idx = m._idx;
       const ad = escapeHtml(m.marka_adi || m.ad || "İsimsiz");
       const d = String(m.durum || m.status || "").toUpperCase();
       const cls = isLocal(d) ? "local" : isBoycott(d) ? "boycott" : "other";
       const barkod = escapeHtml(getBarcode(m));
       const kat = escapeHtml(m.kategori || "");
       const cati = escapeHtml(m.cati_sirket || "");
-      return `<div class="card" onclick="openDetail(${idx})">
+      return `<div class="card" onclick="openDetail(${m._idx})">
         <div class="card-top"><strong>${ad}</strong>${d ? `<span class="badge ${cls}">${escapeHtml(d)}</span>` : ""}</div>
         <div class="meta">${[barkod && "Barkod: "+barkod, kat, cati && "Çatı: "+cati].filter(Boolean).join(" · ")}</div>
       </div>`;
-    }
-
-    function parseChunk(text) {
-      const clean = text.replace(/^\uFEFF/, "").trim();
-      if (!clean) return { meta: {}, list: [] };
-      const p = JSON.parse(clean);
-      if (Array.isArray(p)) return { meta: {}, list: p };
-      const list = p.markalar || p.items || p.brands || p.data || [];
-      return { meta: p, list: Array.isArray(list) ? list : [] };
-    }
-
-    async function init() {
-      const map = new Map();
-      let meta = {};
-      for (const u of FILES) {
-        try {
-          const r = await fetch(u);
-          if (!r.ok) continue;
-          const { meta: m, list } = parseChunk(await r.text());
-          meta = { ...meta, ...m };
-          for (const it of list) {
-            if (!it || typeof it !== "object") continue;
-            const k = it.id || getBarcode(it) || it.marka_adi || it.ad;
-            if (k && !map.has(k)) map.set(k, it);
-          }
-          document.getElementById("status").textContent = `Yükleniyor... (${map.size} kayıt)`;
-        } catch {}
-      }
-      ITEMS = Array.from(map.values()).map((it, i) => ({ ...it, _idx: i }));
-      const ver = cleanVer(meta.surum_etiketi);
-      let localCount = 0, boycottCount = 0;
-      for (const m of ITEMS) {
-        const d = String(m.durum || m.status || "").toUpperCase();
-        if (isLocal(d)) localCount++;
-        else if (isBoycott(d)) boycottCount++;
-      }
-      document.getElementById("verPill").textContent = `v${ver}`;
-      document.getElementById("stTotal").textContent = ITEMS.length;
-      document.getElementById("stLocal").textContent = localCount;
-      document.getElementById("stBoycott").textContent = boycottCount;
-      document.getElementById("status").textContent = `${ITEMS.length} kayıt hazır · v${ver}`;
-      document.getElementById("dbInfo").textContent = `Toplam kayıt: ${ITEMS.length} | Sürüm: v${ver} | Güncelleme: ${meta.son_guncelleme || "-"}`;
-      buildCategories();
-      renderSearch();
     }
 
     function matchFilter(m) {
@@ -248,7 +376,14 @@
         if (!q) return true;
         return `${m.marka_adi||""} ${m.ad||""} ${getBarcode(m)} ${m.kategori||""} ${m.cati_sirket||""}`.toLowerCase().includes(q);
       }).slice(0, 50);
-      box.innerHTML = out.length ? out.map(cardHtml).join("") : "<div class='box'>Sonuç bulunamadı.</div>";
+      box.innerHTML = out.length ? out.map(cardHtml).join("") : `<div class='box'>Kayıt bulunamadı. <div class='row-actions'><button class='primary' type='button' onclick='prefillReportFromQuery()'>Eksik Marka Olarak Bildir</button></div></div>`;
+    }
+
+    function prefillReportFromQuery() {
+      const q = document.getElementById("q").value.trim();
+      switchTab("report");
+      if (/^\d{6,}$/.test(q)) document.getElementById("repBarcode").value = q;
+      else document.getElementById("repName").value = q;
     }
 
     function buildCategories() {
@@ -268,8 +403,7 @@
       }));
     }
 
-    const DRAFT_KEY = "yerlibak_draft_reports";
-    const getDrafts = () => JSON.parse(localStorage.getItem(DRAFT_KEY) || "[]");
+    function getDrafts() { return getJson(DRAFT_KEY, []); }
     function renderDrafts() {
       const d = getDrafts();
       document.getElementById("repList").innerHTML = d.map(x =>
@@ -277,43 +411,186 @@
       ).join("");
     }
 
-    document.getElementById("repSave").addEventListener("click", () => {
+    document.getElementById("repSave").addEventListener("click", async () => {
       const marka_adi = document.getElementById("repName").value.trim();
       if (!marka_adi) return;
       const d = getDrafts();
-      d.unshift({ marka_adi, barkod: document.getElementById("repBarcode").value.trim(), durum: document.getElementById("repStatus").value, not: document.getElementById("repNote").value.trim(), tarih: new Date().toISOString() });
-      localStorage.setItem(DRAFT_KEY, JSON.stringify(d));
-      document.getElementById("repName").value = ""; document.getElementById("repBarcode").value = ""; document.getElementById("repNote").value = "";
+      d.unshift({
+        id: "rep_" + Date.now(),
+        marka_adi,
+        barkod: document.getElementById("repBarcode").value.trim(),
+        durum: document.getElementById("repStatus").value,
+        kategori: document.getElementById("repCategory").value.trim() || "Diğer",
+        mensei: document.getElementById("repOrigin").value.trim(),
+        not: document.getElementById("repNote").value.trim(),
+        tarih: new Date().toISOString()
+      });
+      setJson(DRAFT_KEY, d);
+      ["repName","repBarcode","repCategory","repOrigin","repNote"].forEach(id => document.getElementById(id).value = "");
       renderDrafts();
+      await loadPendingRepo();
+      if (adminUnlocked) renderAdminPending();
     });
 
-    document.getElementById("repExport").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(getDrafts(), null, 2)], { type: "application/json" });
+    function downloadJson(filename, data) {
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = "pending_reports_draft.json";
+      a.download = filename;
       a.click();
-    });
+    }
 
+    document.getElementById("repExport").addEventListener("click", () => downloadJson("pending_reports_draft.json", getDrafts()));
     document.getElementById("repCopy").addEventListener("click", async () => {
-      const txt = JSON.stringify(getDrafts(), null, 2);
-      try { await navigator.clipboard.writeText(txt); } catch {}
+      try { await navigator.clipboard.writeText(JSON.stringify(getDrafts(), null, 2)); } catch {}
     });
 
-    document.getElementById("sampleBtn").addEventListener("click", () => {
-      document.getElementById("q").value = "869";
-      renderSearch();
-    });
-
-    document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
-      document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
-      t.classList.add("active");
-      for (const sec of ["search","categories","report","info"]) {
-        document.getElementById("tab-"+sec).classList.toggle("hidden", t.dataset.tab !== sec);
+    async function startScanner(targetInputId) {
+      qrTargetInput = targetInputId;
+      switchTab("search");
+      document.getElementById("qrBox").classList.remove("hidden");
+      if (!window.Html5Qrcode) return;
+      if (qrScanner) { try { await qrScanner.stop(); } catch {} }
+      qrScanner = new Html5Qrcode("qrReader");
+      try {
+        await qrScanner.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 240, height: 140 } },
+          decodedText => {
+            document.getElementById(qrTargetInput).value = decodedText.trim();
+            stopScanner();
+            if (qrTargetInput === "q") renderSearch();
+          },
+          () => {}
+        );
+      } catch {
+        document.getElementById("status").textContent = "Kamera açılamadı; barkodu elle yazabilirsin.";
       }
-      if (t.dataset.tab === "report") renderDrafts();
-    }));
+    }
 
+    async function stopScanner() {
+      if (qrScanner) { try { await qrScanner.stop(); await qrScanner.clear(); } catch {} qrScanner = null; }
+      document.getElementById("qrBox").classList.add("hidden");
+    }
+
+    document.getElementById("scanBtn").addEventListener("click", () => startScanner("q"));
+    document.getElementById("repScanBtn").addEventListener("click", () => startScanner("repBarcode"));
+    document.getElementById("stopScanBtn").addEventListener("click", stopScanner);
+
+    function unlockAdmin() {
+      const pin = prompt("Yönetim Paneli PIN:");
+      if (pin !== ADMIN_PIN) { alert("Hatalı PIN."); return; }
+      adminUnlocked = true;
+      document.getElementById("adminPanel").classList.remove("hidden");
+      renderAdminPending();
+    }
+
+    document.getElementById("openAdminBtn").addEventListener("click", unlockAdmin);
+    document.getElementById("closeAdminBtn").addEventListener("click", () => document.getElementById("adminPanel").classList.add("hidden"));
+    document.getElementById("brandTitle").addEventListener("click", () => {
+      titleClicks++;
+      if (titleClicks >= 7) { titleClicks = 0; switchTab("info"); unlockAdmin(); }
+    });
+
+    function renderAdminPending() {
+      document.getElementById("pendingCount").textContent = PENDING.length;
+      const box = document.getElementById("pendingList");
+      if (!PENDING.length) { box.innerHTML = "<div class='meta'>Bekleyen bildirim yok.</div>"; return; }
+      box.innerHTML = PENDING.map((p, idx) => `
+        <div class="card" style="cursor:default">
+          <div class="card-top"><strong>${escapeHtml(p.marka_adi || "İsimsiz")}</strong><span class="badge other">${escapeHtml(p.durum || "OTHER")}</span></div>
+          <div class="meta">Barkod: ${escapeHtml(p.barkod || "-")} · ${escapeHtml(p.not || "")} (${p._src})</div>
+          <div class="row-actions">
+            <button class="primary" type="button" onclick="approvePending(${idx})">Onayla ve Ekle</button>
+            <button class="danger" type="button" onclick="rejectPending(${idx})">Sil</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function approvePending(idx) {
+      const p = PENDING[idx];
+      if (!p) return;
+      const added = getJson(ADDED_KEY, []);
+      added.unshift({
+        id: "brand_" + Date.now(),
+        marka_adi: p.marka_adi,
+        barkod: p.barkod || "",
+        durum: p.durum || "LOCAL",
+        kategori: p.kategori || "Diğer",
+        cati_sirket: p.not || "",
+        mensei: p.mensei || ""
+      });
+      setJson(ADDED_KEY, added);
+      if (p._src === "draft") {
+        const d = getDrafts();
+        d.splice(p._i, 1);
+        setJson(DRAFT_KEY, d);
+        renderDrafts();
+      }
+      await loadPendingRepo();
+      refreshStatsAndViews();
+    }
+
+    async function rejectPending(idx) {
+      const p = PENDING[idx];
+      if (!p) return;
+      if (p._src === "draft") {
+        const d = getDrafts();
+        d.splice(p._i, 1);
+        setJson(DRAFT_KEY, d);
+        renderDrafts();
+      }
+      await loadPendingRepo();
+      renderAdminPending();
+    }
+
+    document.getElementById("admSaveBtn").addEventListener("click", () => {
+      const marka_adi = document.getElementById("admName").value.trim();
+      if (!marka_adi) return;
+      const barkod = document.getElementById("admBarcode").value.trim();
+      const id = (document.getElementById("admId").value.trim() || barkod || marka_adi.toLowerCase().replace(/\s+/g, "_"));
+      const record = {
+        id,
+        marka_adi,
+        barkod,
+        durum: document.getElementById("admStatus").value,
+        kategori: document.getElementById("admCategory").value.trim() || "Diğer",
+        cati_sirket: document.getElementById("admParent").value.trim(),
+        mensei: document.getElementById("admOrigin").value.trim()
+      };
+      const exists = ITEMS.some(x => String(x.id) === id);
+      if (exists) {
+        const patch = getJson(PATCH_KEY, {});
+        patch[id] = record;
+        setJson(PATCH_KEY, patch);
+      } else {
+        const added = getJson(ADDED_KEY, []);
+        added.unshift(record);
+        setJson(ADDED_KEY, added);
+      }
+      refreshStatsAndViews();
+      alert("Kaydedildi.");
+    });
+
+    document.getElementById("admClearBtn").addEventListener("click", () => {
+      ["admId","admName","admBarcode","admCategory","admParent","admOrigin"].forEach(id => document.getElementById(id).value = "");
+      document.getElementById("adminFormTitle").textContent = "Marka Ekle / Güncelle";
+    });
+
+    document.getElementById("exportPatchBtn").addEventListener("click", () => downloadJson("guncel_markalar_patch.json", getJson(PATCH_KEY, {})));
+    document.getElementById("exportAddedBtn").addEventListener("click", () => downloadJson("markalar_eklenenler.json", getJson(ADDED_KEY, [])));
+
+    function switchTab(name) {
+      document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x.dataset.tab === name));
+      for (const sec of ["search","categories","report","info"]) {
+        document.getElementById("tab-"+sec).classList.toggle("hidden", sec !== name);
+      }
+      if (name === "report") renderDrafts();
+      if (name === "info" && adminUnlocked) renderAdminPending();
+    }
+
+    document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => switchTab(t.dataset.tab)));
     document.querySelectorAll("#statusChips .chip").forEach(c => c.addEventListener("click", () => {
       document.querySelectorAll("#statusChips .chip").forEach(x => x.classList.remove("active"));
       c.classList.add("active");
